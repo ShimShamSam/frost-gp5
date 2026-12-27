@@ -1,6 +1,8 @@
 // The little drawings in the middle of the "Color" pedals: white line pictograms, one per effect (keys: effects.json short
 // codes), 48 x 48, drawn with the parent's stroke. First draft by OpenCode (DeepSeek), reviewed and fixed by hand.
+const EQ = '<path d="M6 32h8c9 0 7-17 14-17s5 24 13 24h6"/>';
 export const ICONS = {
+  117: EQ, 118: EQ, 119: EQ, 120: EQ, 121: EQ, 122: EQ,
   GAIN: `<circle cx="24" cy="33" r="5" fill="none"/><line x1="24" y1="28" x2="24" y2="14" fill="none"/><polyline points="18,20 24,13 30,20" fill="none"/>`,
   GATE: `<line x1="12" y1="12" x2="12" y2="38" fill="none"/><line x1="36" y1="12" x2="36" y2="38" fill="none"/><line x1="12" y1="20" x2="36" y2="20" fill="none"/><line x1="12" y1="30" x2="36" y2="30" fill="none"/><line x1="12" y1="30" x2="36" y2="20" fill="none"/>`,
   EQ: `<line x1="16" y1="12" x2="16" y2="36" fill="none"/><line x1="24" y1="12" x2="24" y2="36" fill="none"/><line x1="32" y1="12" x2="32" y2="36" fill="none"/><line x1="12" y1="20" x2="20" y2="20" fill="none"/><line x1="20" y1="28" x2="28" y2="28" fill="none"/><line x1="28" y1="16" x2="36" y2="16" fill="none"/>`,

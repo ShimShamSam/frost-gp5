@@ -1349,7 +1349,7 @@ and exits.
 | AUDIO | **OUTPUT** (output level) | 0–100%, default 100% | Scale overall output |
 | AUDIO | **MODE** (output mode) | MONO (default), STEREO, BALANCED | MONO sends the same signal to both outputs. STEREO lets stereo effects (PING) spread across the left and right outputs; everything else stays mono. BALANCED is a mono balanced line: the left output carries the signal and the right output the same signal inverted, for a TRS cable into a balanced input (tip minus ring then gives twice the signal) — not for a stereo amp setup |
 | AUDIO | **CAB OVR** (cab override) | OFF (default), ON | ON bypasses IR blocks globally without changing presets |
-| AUDIO → GLOBAL EQ | **BASS**, **MIDDLE**, **TREBLE** | -12 to +12 dB, default +0 dB | Three-band output EQ; 0 dB is flat |
+| AUDIO → GLOBAL EQ | **POWER**, **SHELVES**, per-band shape/Q, frequency and gain | 20 Hz to 18 kHz, -12 to +12 dB | Three-band parametric output EQ, shared by all presets. |
 | AUDIO | **MONITOR** (direct monitoring) | ON (default), OFF | ON (default) mixes the chain with USB playback; OFF hears USB playback alone. Recording is unchanged; without USB playback, direct sound remains audible |
 | AUDIO | **REC** (USB recording) | STEREO (default), WET+DRY | What the computer records. STEREO: the pedal's output (in BALANCED, the mono signal on both channels). WET+DRY: left the effects in mono, right the dry guitar before INPUT and the effects |
 | AUDIO | **INSTR** (instrument) | GTR (default), BASS | The INSTR a newly added guitar model starts with; effects already in the chain or in presets keep theirs (section "Guitar pedals on bass") |

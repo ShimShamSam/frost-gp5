@@ -36,6 +36,10 @@ def own_rows(rows):
     return rows[:len(rows) - count] if count and len(rows) > count else rows
 
 
+EQ_MODULE = 117
+EQ_ALIASES = {2: "ge3", 118: "ge5", 119: "ge7", 120: "peq1", 121: "peq2", 122: "lh_shelf"}
+
+
 class Layout:
     """Addresses and sizes inside frost_ovl_plan_cache (and the loaded set) of one emulated ELF."""
 

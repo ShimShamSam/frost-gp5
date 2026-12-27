@@ -121,6 +121,14 @@ static FrostBlockFn blk_entry(unsigned type)
     case FROST_SD1:return frost_sd1_block;case FROST_CALI_EQ:return frost_cali_eq_block;
     case FROST_DYNACOMP:return frost_dynacomp_block;case FROST_COMPPLUS:return frost_compplus_block;case FROST_NS2:return frost_ns2_block;
     case FROST_TREBLE_BOOST:return frost_treble_boost_block;case FROST_CRUSHER:return frost_crusher_block;case FROST_BASS:return frost_bass_block;
+    case FROST_EQ:return frost_ge3_block;
+    case FROST_HLPF:return frost_hlpf_block;
+    case FROST_PARAMETRIC_EQ:return frost_parametric_eq_block;
+    case FROST_GE5:return frost_ge5_block;
+    case FROST_GE7:return frost_ge7_block;
+    case FROST_PEQ1:return frost_peq1_block;
+    case FROST_PEQ2:return frost_peq2_block;
+    case FROST_LH_SHELF:return frost_lh_shelf_block;
     case FROST_PINGPONG:return frost_pingpong_block;
     default:return 0;
     }

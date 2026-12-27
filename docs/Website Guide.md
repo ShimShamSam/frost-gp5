@@ -223,6 +223,14 @@ a preset.
 
 ### Choose and edit an effect
 
+The **EQ** category includes parametric, graphic, shelf and high/low-pass
+blocks. Where a response plot is available, drag a band to edit gain and
+frequency, scroll to adjust Q or slope, and use the arrow keys for small
+changes. **Global EQ** in the sidebar edits the three-band output EQ stored
+on the pedal. Its power switch preserves the band settings so you can compare
+the sound with EQ off.
+
+
 1. Select a block. In the default Frost skin, all of its controls appear in
    the panel below the chain, including MODEL or CAB when applicable. Its
    **ON/OFF** switch affects only that block; **CTL** includes it in the preset's

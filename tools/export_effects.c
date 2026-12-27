@@ -67,6 +67,12 @@ API int export_effects(const char *path)
         /* NAM: `shaped` cycles once a control in `flat` leaves its [parameter, low, high] (load_budget.h frost_load_nam_mode);
          * `offDsp`: the model and the cab play on the controller, which the DSP's percent does not count. */
         if(t==FROST_NAM)fprintf(f,", \"shaped\": %lu, \"flat\": [[3, 0, 0], [4, 0, 0], [5, 0, 0], [7, 0, 19], [8, 19999, 20000]], \"offDsp\": true",100ul*(unsigned long)frost_load_mode_cost(t,1u));
+        const unsigned peq=frost_peq_count(t);
+        if(peq)fprintf(f,", \"peq_bands\": %u",peq);
+        if(t==FROST_EQ)fputs(", \"eq_range\": 36, \"eq_level\": 3, \"eq_bands\": [[125, 0.45, 0], [1000, 0.45, 0], [8000, 0.45, 0]]",f);
+        if(t==FROST_GE9)fputs(", \"eq_range\": 48, \"eq_level\": 9, \"eq_bands\": [[62.5, 1.030634417, 0], [125, 1.030597445, 0], [250, 1.030449563, 0], [500, 1.029858141, 0], [1000, 1.027494163, 0], [2000, 1.01806552, 0], [4000, 0.980783506, 0], [8000, 0.838334074, 0], [16000, 0.707106781, 2]]",f);
+        if(t==FROST_GE5)fputs(", \"eq_range\": 36, \"eq_level\": 0, \"eq_bands\": [[80, 0.5, 0], [240, 0.5, 0], [750, 0.5, 0], [2200, 0.5, 0], [6600, 0.5, 0]]",f);
+        if(t==FROST_GE7)fputs(", \"eq_range\": 42, \"eq_level\": 0, \"eq_bands\": [[100, 1.030615191, 0], [200, 1.030520545, 0], [400, 1.030142002, 0], [800, 1.028628531, 0], [1600, 1.02258583, 0], [3200, 0.998592942, 0], [6400, 0.905404651, 0]]",f);
         fprintf(f,", \"params\": [");
         for(p=0;p<e->count;++p){
             const FrostControlParameter *q=&e->p[p];

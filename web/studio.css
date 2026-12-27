@@ -286,6 +286,11 @@
 :root[data-skin="frost"] .workbench-drophint { font-size: 10px; color: var(--muted); }
 :root[data-skin="frost"] #view-live .rig .chainstrip .block.tail:hover { border-color: var(--blue); }
 @container (max-width: 118px) { :root[data-skin="frost"] .block:not(.empty) .workbench-meta > :last-child { display: none; } }
+@media (min-width: 1021px) and (max-width: 1450px) {
+  :root[data-skin="frost"] .sidebar { gap: 14px; }
+  :root[data-skin="frost"] .nav a { padding-inline: 8px; gap: 6px; }
+}
+
 @media (max-width: 1180px) {
   :root[data-skin="frost"] #view-live .rig { grid-template-columns: minmax(0, 1fr); }
   :root[data-skin="frost"] .fx-palette { grid-column: 1; grid-row: 2; max-height: 340px; }

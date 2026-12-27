@@ -71,8 +71,6 @@ static inline unsigned frost_load_modes(unsigned type)
 #if defined(FROST_OVERLAYS) && defined(__arm__) && defined(GP5_FIRMWARE)
 static uint16_t frost_load_cost_ram[FROST_EFFECT_CAPACITY] FROST_RAM_TAIL;   /* this one and the ones below: FROST_LOAD_HUNDREDS */
 static uint32_t frost_load_rv6_ram[4] FROST_RAM_TAIL;
-/* Unused. Keeps the tables after it and frost_ovl_pool2 at their addresses (tools/prepare_gp5.py checks the pool). */
-__attribute__((used)) static uint32_t frost_load_spare[2] FROST_RAM_TAIL;
 static uint32_t frost_load_shimmer_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_reverb_ram[2] FROST_RAM_TAIL;
 static uint32_t frost_load_reverse_ram[2] FROST_RAM_TAIL;
