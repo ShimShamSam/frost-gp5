@@ -310,6 +310,10 @@ The other menus use short names on the screen too:
 <td></td>
 </tr></table>
 
+The on-pedal EQ response plots use a linear frequency scale. Equal intervals
+in Hz take equal horizontal space. Fixed-band graphic EQ plots zoom in to
+the range of their bands.
+
 For what each setting does, refer to [Global settings and tuner](User%20Guide.md#8-global-settings-and-tuner) in the
 User Guide.
 

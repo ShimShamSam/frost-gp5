@@ -101,6 +101,8 @@ outlines, illuminated signal connections, category icons on compact chain cards
 and a full control panel for the selected block. The inspector gradient and
 its header icon follow that effect's category colour. Input and output markers show
 the signal direction on wider screens. Knobs use larger blue value arcs.
+Graphic EQ icons show one fader per band. Parametric EQ icons show one peak
+per band, and the low/high shelf icon shows both shelf curves.
 The welcome screen separates installation from connecting an existing Frost
 pedal or trying the demo. Keyboard
 shortcuts appear below the active editor. In demo mode, use **Firmware** in
@@ -226,9 +228,10 @@ a preset.
 The **EQ** category includes parametric, graphic, shelf and high/low-pass
 blocks. Where a response plot is available, drag a band to edit gain and
 frequency, scroll to adjust Q or slope, and use the arrow keys for small
-changes. **Global EQ** in the sidebar edits the three-band output EQ stored
-on the pedal. Its power switch preserves the band settings so you can compare
-the sound with EQ off.
+changes. Parametric EQ plots have enough dB range to show overlapping boosts
+and cuts at full gain. **Global EQ** in the sidebar edits the three-band output
+EQ stored on the pedal. Its power switch preserves the band settings so you
+can compare the sound with EQ off.
 
 
 1. Select a block. In the default Frost skin, all of its controls appear in

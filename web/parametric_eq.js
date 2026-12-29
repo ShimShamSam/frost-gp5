@@ -1,7 +1,7 @@
 // Interaction pattern follows Mic Mechanic X's EQ view: drag frequency/gain,
 // scroll Q or Shelf, arrows for frequency/gain and Alt+arrows for Q. No audio access.
 // Response math mirrors effects/parametric_eq's TPT state-variable sections.
-import { EqView, frequencyPosition, positionFrequency } from './eq_visualizer.js?v=1.21.20';
+import { EqView, frequencyPosition, positionFrequency } from './eq_visualizer.js?v=1.21.24';
 const FS = 48000;
 const TYPES = ['Bell', 'Low Shelf', 'High Shelf'];
 export const DEFAULTS = [0, 71, 250, 0, 71, 1000, 0, 71, 4000, 0];
@@ -71,8 +71,11 @@ export function createParametricEqModel(defaults, name, {
 } = {}) {
   const bandIndices = Array.from({length: count}, (_, i) => i);
   const typeAt = (values, band) => shelfAt(values, band) ? (values[band * 3 + 1] === 1 ? 2 : 1) : 0;
+  // Cascaded bands can add their full gains at the same frequency.
+  const responseRange = Math.ceil((count * gainLimit + 6) / 12) * 12;
   return {
     defaults, count, name,
+    responseAxis: {min: -responseRange, max: responseRange, step: responseRange <= 24 ? 6 : 12},
     help: 'Drag: frequency / gain · Scroll: Q / Shelf · ← →: 10 Hz · ↑ ↓: 0.1 dB · Alt + ↑ ↓: Q / Shelf · Shift: larger steps · Home: 0 dB',
     quantize(index, value, values) {
       if (index % 3 === 1) return shelfAt(values, (index - 1) / 3) ? clamp(Math.round(value), 0, 1) : clamp(Math.round(value), 25, 1000);

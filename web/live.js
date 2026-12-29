@@ -2,22 +2,22 @@
 // 7E 20 save in slot_editor.h): the pedal's
 // editor does the work, so the pedal screen, SAVE and the DSP stay in sync.
 // effects.json is generated from the firmware catalog (tools/export_effects.py).
-import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, isCabKnob, namCells } from './gear.js?v=1.21.20';
-import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, leverPos, leverHtml, SCREEN_COLORS, hqFirst } from './color.js?v=1.21.20';
-import { keepName } from './i18n.js?v=1.21.20';
-import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.21.20';
-import { addCost, costList, costText, loadedCost, offDspText, pairOrder, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.21.20';
-import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.21.20';
-import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.21.20';
-import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.21.20';
-import { ICONS } from './color_icons.js?v=1.21.20';
-import { tempo as globalTempo } from './tempo.js?v=1.21.20';
-import { effectInfo, useNativeInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.21.20';
-import { showPhoneControls } from './phone_sections.js?v=1.21.20';
-import { valueBubble } from './value_bubble.js?v=1.21.20';
-import { EqView } from './eq_visualizer.js?v=1.21.20';
-import { eqModel } from './eq_models.js?v=1.21.20';
-import { peqParameter, peqValue } from './parametric_eq.js?v=1.21.20';
+import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, isCabKnob, namCells } from './gear.js?v=1.21.24';
+import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, leverPos, leverHtml, SCREEN_COLORS, hqFirst } from './color.js?v=1.21.24';
+import { keepName } from './i18n.js?v=1.21.24';
+import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.21.24';
+import { addCost, costList, costText, loadedCost, offDspText, pairOrder, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.21.24';
+import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.21.24';
+import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.21.24';
+import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.21.24';
+import { ICONS } from './color_icons.js?v=1.21.24';
+import { tempo as globalTempo } from './tempo.js?v=1.21.24';
+import { effectInfo, useNativeInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.21.24';
+import { showPhoneControls } from './phone_sections.js?v=1.21.24';
+import { valueBubble } from './value_bubble.js?v=1.21.24';
+import { EqView } from './eq_visualizer.js?v=1.21.24';
+import { eqModel } from './eq_models.js?v=1.21.24';
+import { peqParameter, peqValue } from './parametric_eq.js?v=1.21.24';
 /** A phone-sized window (the layout of mobile.css). */
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
 const lowScreen = () => window.innerHeight <= 500 && window.innerWidth >= 560;   // a phone on its side, not an upright one shortened by its keyboard
@@ -984,7 +984,7 @@ export class LiveView extends EventTarget {
           meta.append(ctl);
         } else meta.append(el('span', '', `${filled.length} / ${c.order.length}`));
         meta.append(el('span', '', family));
-        const name = el('strong', 'workbench-name', empty ? 'Add effect' : eff.peq_bands ? eff.short : shownName);
+        const name = el('strong', 'workbench-name', empty ? 'Add effect' : shownName);
         if (!empty) keepName(name);
         b.title = empty ? 'Add an effect at the end of the chain (or drag one here from the effects list)' : join ? `${eff.name}: joins the two paths of the SPLIT before it` : eff.name;
         b.append(meta, name);

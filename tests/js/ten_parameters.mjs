@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { paramCC, paramOf, toMessage, actionBytes, actionOf } from '../../web/chocolate.js?v=1.21.20';
-import { buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.21.20';
-import { convertPreset, storageLayout, recordSlots, recordStride } from '../../web/store.js?v=1.21.20';
-import { simulatedPedal } from '../../web/sim.js?v=1.21.20';
-import { LiveChain } from '../../web/live.js?v=1.21.20';
+import { paramCC, paramOf, toMessage, actionBytes, actionOf } from '../../web/chocolate.js?v=1.21.24';
+import { buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.21.24';
+import { convertPreset, storageLayout, recordSlots, recordStride } from '../../web/store.js?v=1.21.24';
+import { simulatedPedal } from '../../web/sim.js?v=1.21.24';
+import { LiveChain } from '../../web/live.js?v=1.21.24';
 
 assert.equal(paramCC(2, 3), 22);
 assert.deepEqual(toMessage({ kind: 'bypass', on: true }), { channel: 1, type: 1, d1: 0, d2: 127 });
@@ -49,7 +49,13 @@ await pedal.ask([0x7e, 0x18]); await pedal.ask([0x7e, 0x18]);
 await pedal.ask([0x7e, 0x15, 0, 9, 100, 0]);
 const slot = await new LiveChain(q => pedal.ask(q)).slot(0);
 assert.equal(slot.values.length, 10); assert.equal(slot.values[9], 100);
-const { isGraphicEq, pedalLayout } = await import('../../web/gear.js?v=1.21.20');
+const { isGraphicEq, pedalLayout } = await import('../../web/gear.js?v=1.21.24');
 assert.equal(isGraphicEq(catalog.effects[31]), true);
 assert.equal(pedalLayout(catalog.effects[31]).sliders.length, 10);
+const nativeCatalog = JSON.parse(readFileSync(new URL('../../web/effects-48k.json', import.meta.url)));
+const eqCategory = nativeCatalog.categories.indexOf('EQ');
+assert.deepEqual(nativeCatalog.picker[eqCategory].map(id => nativeCatalog.effects[id].short),
+  ['CALIEQ', 'BASSEQ', 'HLPF', 'LHSHELF', 'EQ-3', 'EQ-5', 'EQ-7', 'EQ-9', 'PEQ-1', 'PEQ-2', 'PEQ-3']);
+assert.equal(nativeCatalog.effects[2].name, '3-BAND GRAPHIC EQ');
+assert.equal(pedalLayout(nativeCatalog.effects[2]).sliders.length, 4);
 console.log('Ten-parameter addressing, records, legacy conversion and live replies passed');

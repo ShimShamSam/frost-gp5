@@ -72,6 +72,16 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
       if(end&&!(ty==FROST_REVERB&&q==1)&&frost_chain.slots[s].target[q]==0.0f&&lim!=0&&d->parameters[q].maximum!=0.0f){printf("   %s %s stays 0\n",e->name,e->p[q].name);wrong=1;}}
      }}if(ty==FROST_IR)put(1,FROST_EMPTY);}
   printf("   %u control ends turned\n",n);check("every control reaches the DSP at both ends",!wrong&&n>40);back();}
+ put(1,FROST_GE9);ge_press();settle();
+ {const FrostControlEffect *e=frost_control_find(FROST_GE9);
+  for(unsigned r=0;r<row_total(e);++r){unsigned p=99;if(row_kind(e,r,&p)==ROW_PARAM && p==8){parameter=r;break;}}
+  param_head=0;view=VALUE;++generation;snap("eq-9-linear");
+  /* The 16 kHz band is 80% across the 50 Hz–20 kHz plot. */
+  check("EQ-9 marks its 16 kHz shelf on the linear axis",pixels[40*160+122]==INK);}
+ {const int low=eq_view_x(6000.0f,20.0f,22000.0f)-eq_view_x(1000.0f,20.0f,22000.0f);
+  const int high=eq_view_x(18000.0f,20.0f,22000.0f)-eq_view_x(13000.0f,20.0f,22000.0f);
+  check("equal Hz intervals take equal space across the plot",
+        low>=32 && low<=33 && high>=32 && high<=33);}
  check("no preset is listed yet",!store_preset(0)&&preset_step(255,1)==255);
  check("playing and editing write nothing to the flash",host_flash_ops==0&&!memcmp(before,host_files,sizeof before));
  printf("%s\n",bad?"FAILED":"PASSED");return bad;}

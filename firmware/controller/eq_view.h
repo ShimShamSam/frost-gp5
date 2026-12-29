@@ -2,25 +2,7 @@
 #define FROST_EQ_VIEW_H
 #include "effects/common/eq_section.h"
 
-/* Logarithmic frequency and power axes for the pedal's 160 x 80 screen. */
-static const float eq_view_frequency[80]={
-    1.3089976866e-03f,1.4267057135e-03f,1.5549983432e-03f,1.6948273792e-03f,1.8472302170e-03f,
-    2.0133375423e-03f,2.1943817205e-03f,2.3917059431e-03f,2.6067741947e-03f,2.8411821191e-03f,
-    3.0966688623e-03f,3.3751299819e-03f,3.6786315189e-03f,4.0094253376e-03f,4.3699658462e-03f,
-    4.7629282261e-03f,5.1912283038e-03f,5.6580442156e-03f,6.1668400289e-03f,6.7213914959e-03f,
-    7.3258141377e-03f,7.9845938681e-03f,8.7026203943e-03f,9.4852236474e-03f,1.0338213525e-02f,
-    1.1267923252e-02f,1.2281256706e-02f,1.3385740067e-02f,1.4589578217e-02f,1.5901716342e-02f,
-    1.7331907240e-02f,1.8890784899e-02f,2.0589944968e-02f,2.2442032844e-02f,2.4460840139e-02f,
-    2.6661410440e-02f,2.9060155376e-02f,3.1674982148e-02f,3.4525433869e-02f,3.7632844246e-02f,
-    4.1020508422e-02f,4.4713872095e-02f,4.8740741420e-02f,5.3131516698e-02f,5.7919453448e-02f,
-    6.3140955256e-02f,6.8835903730e-02f,7.5048032168e-02f,8.1825351119e-02f,8.9220636086e-02f,
-    9.7291990282e-02f,1.0610349882e-01f,1.1572599529e-01f,1.2623796768e-01f,1.3772663857e-01f,
-    1.5028926522e-01f,1.6403471960e-01f,1.7908542777e-01f,1.9557977510e-01f,2.1367512065e-01f,
-    2.3355161629e-01f,2.5541709981e-01f,2.7951343781e-01f,3.0612484936e-01f,3.3558897267e-01f,
-    3.6831178744e-01f,4.0478804783e-01f,4.4562973958e-01f,4.9160647134e-01f,5.4370404460e-01f,
-    6.0321148168e-01f,6.7185402174e-01f,7.5200311308e-01f,8.4702096203e-01f,9.6185234532e-01f,
-    1.1040991239e+00f,1.2861097843e+00f,1.5294134277e+00f,1.8752771546e+00f,2.4142135624e+00f,
-};
+/* Response power thresholds for the 160 x 80 screen. */
 static const float eq_view_power[80]={
     1.258925412e+02f,1.113872400e+02f,9.855323535e+01f,8.719796088e+01f,7.715103776e+01f,
     6.826171813e+01f,6.039662327e+01f,5.343774230e+01f,4.728066152e+01f,4.183299776e+01f,
@@ -84,10 +66,9 @@ static float eq_view_band_power(const FrostEqViewBand *b,float w)
 
 /* Compare the squared magnitudes of the numerator and denominator at
  * z = j*tan(pi*f/fs). Omit 0 dB sections before sampling the curve. */
-static unsigned eq_view_y(const FrostEqViewBand *bands,unsigned count,float level,unsigned column)
+static unsigned eq_view_y(const FrostEqViewBand *bands,unsigned count,float level,float w)
 {
     float power=level;
-    const float w=eq_view_frequency[column];
     for(unsigned i=0;i<count;++i)power*=eq_view_band_power(bands+i,w);
     unsigned low=0,high=79;
     while(high-low>1u){
@@ -98,41 +79,66 @@ static unsigned eq_view_y(const FrostEqViewBand *bands,unsigned count,float leve
 }
 
 
-static unsigned eq_view_x(unsigned column){return 8u+(column*143u+39u)/79u;}
+static int eq_view_x(float hz,float first_hz,float last_hz)
+{
+    return 8+(int)((hz-first_hz)*143.0f/(last_hz-first_hz)+0.5f);
+}
+
+static int eq_view_plot_y(const FrostEqViewBand *bands,unsigned count,float level,unsigned range,float hz)
+{
+    const int row=(int)eq_view_y(bands,count,level,eq_view_warp(hz));
+    const int y=40+(row-40)*21*28/((int)range*40);
+    return y<12?12:y>68?68:y;
+}
 
 static void eq_view_draw(const FrostEqViewBand *bands,unsigned count,float level,
-                         unsigned range,unsigned hz,const Parameter *p,int value,const char *message)
+                         unsigned range,float first_hz,float last_hz,float hz,
+                         const Parameter *p,int value,const char *message)
 {
-    int previous=40;unsigned marker=0;
-    const float match=eq_view_warp((float)hz);
+    static const struct {unsigned hz;const char *label;} ticks[]={
+        {2000,"2K"},{4000,"4K"},{5000,"5K"},{6000,"6K"},{8000,"8K"},
+        {10000,"10K"},{15000,"15K"},{20000,"20K"},
+    };
+    const unsigned spacing=last_hz<12000.0f?2000u:5000u;
+    const float hz_per_column=(last_hz-first_hz)/79.0f;
+    int previous=40,previous_x=8,label_end=0;
     char shown[24];
+    for(unsigned i=0;i<sizeof ticks/sizeof ticks[0];++i){
+        const float tick_hz=(float)ticks[i].hz;
+        if(ticks[i].hz%spacing || tick_hz<first_hz || tick_hz>last_hz)continue;
+        const int x=eq_view_x(tick_hz,first_hz,last_hz);
+        const int width=(int)length(ticks[i].label)*6;
+        int left=x-width/2;
+        if(left<3)left=3;else if(left+width>157)left=157-width;
+        line(x,12,x,69,COLOR(31,51,74));
+        if(left>=label_end){
+            text(left,73,ticks[i].label,MUTED);
+            label_end=left+width+3;
+        }
+    }
     line(8,40,151,40,WIRE);
     for(unsigned i=0;i<80u;++i){
-        const int x=(int)eq_view_x(i);
-        const int row=(int)eq_view_y(bands,count,level,i);
-        int y=40+(row-40)*21*28/((int)range*40);
-        if(y<12)y=12;else if(y>68)y=68;
-        if(i)line((int)eq_view_x(i-1u),previous,x,y,FOCUS);
-        if(eq_view_frequency[i]<=match)marker=i;
-        previous=y;
+        const float frequency=first_hz+i*hz_per_column;
+        const int x=8+(int)((i*143u+39u)/79u);
+        const int y=eq_view_plot_y(bands,count,level,range,frequency);
+        if(i)line(previous_x,previous,x,y,FOCUS);
+        previous_x=x;previous=y;
     }
     if(hz){
-        const int row=(int)eq_view_y(bands,count,level,marker);
-        int y=40+(row-40)*21*28/((int)range*40);
-        if(y<12)y=12;else if(y>68)y=68;
-        rect((int)eq_view_x(marker)-1,y-1,3,3,INK);
+        const int x=eq_view_x(hz,first_hz,last_hz);
+        const int y=eq_view_plot_y(bands,count,level,range,hz);
+        rect(x-1,y-1,3,3,INK);
     }
     formatted(shown,p,value);
     text(4,3,p->name,INK);text(156-(int)length(shown)*6,3,shown,INK);
-    text(8,73,"20",MUTED);text(82,73,"1K",MUTED);text(133,73,"18K",MUTED);
     if(message){rect(0,12,(int)length(message)*6+5,11,BG);text(3,14,message,LIST_ALERT);}
 }
 
 static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Parameter *desc,const char *message)
 {
     FrostEqViewBand bands[9];
-    unsigned total=0,active=0,hz=0,range=21;
-    float level=1.0f;
+    unsigned total=0,active=0,range=21;
+    float level=1.0f,hz=0.0f,first_hz=20.0f,last_hz=22000.0f;
     const unsigned peq=frost_peq_count(type);
     const unsigned dedicated=type==FROST_LH_SHELF;
     if(peq || dedicated){
@@ -143,7 +149,7 @@ static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Par
             const int shape_control=editor_integer(&editor,slot,base+1u);
             const int gain=editor_integer(&editor,slot,base+(peq?3u:2u));
             const unsigned frequency=(unsigned)editor_integer(&editor,slot,base+(peq?2u:0u));
-            if((control-(peq?1u:0u))/3u==i)hz=frequency;
+            if((control-(peq?1u:0u))/3u==i)hz=(float)frequency;
             if(!gain || (dedicated && !shape_control))continue;
             const unsigned shape=dedicated?1u+i:frost_peq_band_is_shelf(shelves,i,peq)?(shape_control==1?2u:1u):0u;
             float damping=shape?1.41421356f:100.0f/(float)(shape_control<25?71:shape_control);
@@ -160,12 +166,15 @@ static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Par
         };
         for(unsigned j=0;j<sizeof graphics/sizeof graphics[0];++j)if(graphics[j].type==type){
             const unsigned level_i=graphics[j].level;total=graphics[j].count;range=graphics[j].range;
+            /* Keep some room around the outermost fixed bands. */
+            first_hz=graphics[j].bands[0][0]/1.25f;
+            last_hz=graphics[j].bands[total-1u][0]*1.25f;
             level=eq_view_gain(0.0230258509f*(float)editor_integer(&editor,slot,level_i));
             for(unsigned i=0;i<total;++i){
                 const unsigned index=i+(i>=level_i);
                 const int gain=editor_integer(&editor,slot,index);
                 const float *b=graphics[j].bands[i];
-                if(control==index)hz=(unsigned)b[0];
+                if(control==index)hz=b[0];
                 if(gain)bands[active++]=eq_view_band(eq_view_warp(b[0]),b[1],(float)gain,(unsigned)b[2]);
             }
             break;
@@ -174,7 +183,7 @@ static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Par
     }
     int value=editor_integer(&editor,slot,control);
     if(peq)value=frost_peq_control_value((unsigned)editor_integer(&editor,slot,0),control,value,peq);
-    eq_view_draw(bands,active,level,range,hz,desc,value,message);return 1;
+    eq_view_draw(bands,active,level,range,first_hz,last_hz,hz,desc,value,message);return 1;
 }
 
 static int global_eq_view_render(unsigned row,const char *message)
@@ -187,7 +196,7 @@ static int global_eq_view_render(unsigned row,const char *message)
         if(b.gain_ddb)bands[active++]=eq_view_band(eq_view_warp((float)b.hz),100.0f/(float)b.q,(float)b.gain_ddb,b.shape);
     }
     const Parameter desc=global_eq_parameter(band,field);
-    eq_view_draw(bands,active,1.0f,21u,globals.eq[band].hz,&desc,global_eq_value(band,field),message);
+    eq_view_draw(bands,active,1.0f,21u,20.0f,22000.0f,(float)globals.eq[band].hz,&desc,global_eq_value(band,field),message);
     return 1;
 }
 #endif

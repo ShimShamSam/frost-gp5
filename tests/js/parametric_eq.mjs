@@ -44,6 +44,14 @@ const edits = []; let begin = 0, end = 0, canEdit = true;
 const graph = new ParametricEqView({values: defaults, change: edit => edits.push(edit), canEdit: () => canEdit, begin: () => begin++, end: () => end++});
 assert.equal(edits.length, 0, 'rendering never writes to the pedal');
 assert.equal(observed, graph.svg);
+for (const gain of [-180, 180]) {
+  graph.update([0, 71, 1000, gain, 71, 1000, gain, 71, 1000, gain]);
+  const curveY = graph.curve.getAttribute('d').slice(1).split(' L').map(point => Number(point.split(',')[1]));
+  assert.ok(Math.min(...curveY) > graph.y(graph.axis.max));
+  assert.ok(Math.max(...curveY) < graph.y(graph.axis.min));
+  assert.equal(graph.model.point(graph.values, 0).max, 18, 'the wider plot preserves the gain control limits');
+}
+graph.update(defaults);
 const [one, two] = graph.nodes.map(n => n.node);
 const event = extra => ({button: 0, pointerId: 1, clientX: 300, clientY: 120, preventDefault() {}, stopPropagation() {}, ...extra});
 one.listeners.keydown(event({key: 'ArrowRight'})); assert.equal(graph.values[2], 260);
@@ -118,7 +126,7 @@ paced.svg.getBoundingClientRect = () => { reads++; return geometry(); };
 const marker = paced.nodes[0].node;
 marker.listeners.pointerdown(event());
 const originalTransform = marker.getAttribute('transform');
-marker.listeners.pointermove(event({clientX: 300.1, clientY: 119.9}));
+marker.listeners.pointermove(event({clientX: 300.1, clientY: 119.95}));
 assert.equal(paced.values[2], 250); assert.equal(paced.values[3], 0);
 assert.equal(published.length, 0, 'sub-step movement sends no parameter edits');
 time.advance(16); time.paint();
