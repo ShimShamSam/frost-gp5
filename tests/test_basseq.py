@@ -17,7 +17,7 @@ class BassEqTests(Probe,unittest.TestCase):
         y=self.render(sine(f,n,a),params)[n//2:]
         return 20*math.log10(tone(y,f)/a)
     def test_registry(self):
-        self.check_registry(b'BASSEQ',['50','120','400','500','800','4.5K','10K','LEVEL'],'DYNAMICS / EQ',workspace=False)
+        self.check_registry(b'BASSEQ',['50','120','400','500','800','4.5K','10K','LEVEL'],'EQ',workspace=False)
         self.assertEqual(self.c.lib_parameter_count(self.TYPE),8)
         self.c.lib_bound.restype=ct.c_float
         for p in range(8):self.assertEqual([self.c.lib_bound(self.TYPE,p,i) for i in range(3)],[-15.,15.,0.],p)

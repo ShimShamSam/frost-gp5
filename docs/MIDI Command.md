@@ -453,6 +453,18 @@ If no MIDI port appears at all, check U mode, the USB data cable, and macOS
 Audio MIDI Setup (Window → Show MIDI Studio); the editor cannot read a
 device that the browser does not expose.
 
+### Chocolate Plus firmware 010
+
+The Controller page reads the firmware identity automatically; there is no
+firmware selector. Units reporting FootCtrlPlus_010 use a different record
+stride (561 bytes instead of 417). Group 1 (A–D) is supported in Advanced
+Custom mode. Frost Studio reads and writes only the 161-byte MIDI portion of
+changed footswitch records, splits writes at 256-byte boundaries, and reads
+each prefix back. Other groups, non-MIDI bytes, and the controller mode are
+left untouched; additional 010 group addresses have not been verified.
+Use CubeSuite to set Advanced Custom first if needed. The existing group
+editor remains unchanged for other firmware versions.
+
 ### Check whether a Chocolate Plus footswitch setting survives unplugging
 
 With the GP-5 disconnected, connect the Chocolate Plus to the computer in **U**
@@ -614,8 +626,8 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| SPACE | **0 MIX** (0–100); **1 TONE** (0–100); **2 TIME** (0–100); **3 MODE** (ROOM / HALL / PLATE / MOD); **4 TAIL** (OFF / ON) |
-| SPRING | **0 DWELL** (0–100); **1 MIX** (0–100); **2 TONE** (0–100); **3 TAIL** (OFF / ON) |
+| SPACE | **0 MIX** (0–100); **1 TONE** (0–100); **2 TIME** (0–100); **3 MODE** (ROOM / HALL / PLATE / MOD); **4 TAIL** (OFF / ON); **5 PREDELAY** (0–60 ms) |
+| SPRING | **0 DWELL** (0–100); **1 MIX** (0–100); **2 TONE** (0–100); **3 TAIL** (OFF / ON); **4 DECAY** (0–100) |
 | REVERB | **0 DECAY** (0–100); **1 TONE** (0–100); **2 MIX** (0–100); **3 QUALITY** (STD / HQ) |
 | FREEZE | **0 HOLD** (OFF / ON); **1 RISE** (0–100); **2 FALL** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 STACK** (OFF / ON) |
 | PAD | **0 HOLD** (OFF / ON); **1 RISE** (0–100); **2 FALL** (0–100); **3 TONE** (0–100); **4 LEVEL** (0–100); **5 FOOT** (BYPASS / LATCH / MOMENT); **6 STACK** (OFF / ON); **7 AUTO** (OFF / ON); **8 SWEEP** (0–100); **9 SPEED** (0–100) |
