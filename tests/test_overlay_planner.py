@@ -39,6 +39,10 @@ class OverlayPlannerTest(unittest.TestCase):
             self.assertTrue(result["returned"], result)
             return result["r0"]
 
+        def step(target, budget):   # 1 while bytes remain. State 4: all copied, only frost_route_prepare is left (2026-12-29)
+            more = call(target, "frost_ovl_copy_step", budget)
+            return 0 if struct.unpack("<I", read(target, "frost_ovl_copy")[:4])[0] == 4 else more
+
         table = new.symbols["frost_ovl_modules"]
         layouts = {old: Layout(old), new: Layout(new)}
         rows = layouts[new].rows
@@ -149,12 +153,16 @@ class OverlayPlannerTest(unittest.TestCase):
                 call(target, "frost_ovl_load", base)
             # The optimized start cursor has already skipped unused modules;
             # the old zero-budget scan brings both to the same public state.
-            self.assertEqual(call(old, "frost_ovl_copy_step", 0), call(new, "frost_ovl_copy_step", 0))
+            self.assertEqual(step(old, 0), step(new, 0))
             for name in names:
                 same(name, route)
             for budget in (1, 3, 4, 7, 2048, 2048, 2048, 2048, 2048, 2048):
-                self.assertEqual(call(old, "frost_ovl_copy_step", budget), call(new, "frost_ovl_copy_step", budget))
-                self.assertEqual(call(old, "frost_ovl_copy_step", 0), call(new, "frost_ovl_copy_step", 0))
+                self.assertEqual(step(old, budget), step(new, budget))
+                self.assertEqual(step(old, 0), step(new, 0))
+            if read(new, "frost_ovl_copy")[0] == 4:   # the last step ended the copy: run the prepare step too
+                self.assertEqual(call(new, "frost_ovl_copy_step", 1), 0)
+            # both idle, or both still copying a big set: the prepare step does not stay pending
+            self.assertEqual(read(old, "frost_ovl_copy")[:4], read(new, "frost_ovl_copy")[:4], route)
             pool_same(route)
             for name in names:
                 same(name, route)

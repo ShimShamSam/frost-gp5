@@ -440,6 +440,7 @@ typedef struct {uint32_t active,module,offset;uint8_t *pos;} FrostOvlCopy;
 #define FROST_OVL_COPYING 1u
 #define FROST_OVL_PLAN_PENDING 2u
 #define FROST_OVL_MAP_PENDING 3u
+#define FROST_OVL_PREPARE_PENDING 4u   /* copied: frost_route_prepare is still to run. Stays set after a copy made all at once, where nothing asks */
 static FrostOvlCopy frost_ovl_copy FROST_RAM_TAIL;
 unsigned frost_ovl_defer FROST_RAM_TAIL;   /* FROST_OVL_DEFER_*: what frost_ovl_load leaves to the steps */
 /* Copies at most `budget` bytes (rounded down to words) of the planned modules,
@@ -493,7 +494,7 @@ FROST_XCODE_TAIL FROST_COLD __attribute__((noinline)) unsigned frost_ovl_copy_st
         if(c->offset<n)return 1;
         ++c->module;c->offset=0;
     }
-    if(c->active){c->active=0;__asm__ volatile("dsb\nisb" ::: "memory");}
+    if(c->active){c->active=FROST_OVL_PREPARE_PENDING;__asm__ volatile("dsb\nisb" ::: "memory");return 1;}
     return 0;
 }
 /* Starts the copy of the pool frost_ovl_load just planned: all of it now,
@@ -1240,19 +1241,23 @@ __attribute__((section(".frost_xcode_after_rodata"),used,noinline,naked)) void f
  * frost_ovl_copy_step hands over while one is pending: one part a block;
  * budget 0 only reports. Then the copy steps follow. Appended last in dsp-data
  * flash and called through FROST_FAR, so no existing address or call moves. */
+void frost_route_prepare(void);
 FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD unsigned frost_route_commit_step(unsigned budget)
 {
     FrostOvlCopy *c=&frost_ovl_copy;
     if(!budget)return 1u;
+    if(c->active==FROST_OVL_PREPARE_PENDING){c->active=0;FROST_FAR(frost_route_prepare)();return 0;}
     if(c->active==FROST_OVL_PLAN_PENDING){
         /* An unchanged module set returns before the map: nothing to copy. */
         c->active=0;frost_ovl_defer=FROST_OVL_DEFER_MAP;FROST_FAR(frost_ovl_plan_load)(&frost_chain);frost_ovl_defer=0;
-        return c->active!=0;
+        if(!c->active)c->active=FROST_OVL_PREPARE_PENDING;
+        return 1u;
     }
     c->active=0;frost_ovl_defer=FROST_OVL_DEFER_COPY;
     FROST_FAR(frost_ovl_map_route_blocks)();FROST_FAR(frost_ovl_copy_start)();frost_ovl_defer=0;
     __asm__ volatile("dsb\nisb" ::: "memory");
-    return FROST_FAR(frost_ovl_copy_step)(0u);
+    if(!FROST_FAR(frost_ovl_copy_step)(0u))c->active=FROST_OVL_PREPARE_PENDING;
+    return 1u;
 }
 #endif
 /* Tuner on: the chain stands still, so a route change (an effect changed or moved from the website) would never finish
@@ -1274,3 +1279,18 @@ FROST_XCODE_AFTER_RODATA FROST_NOINLINE void frost_tuner_work(const float *dry,f
     unsigned k;for(k=0;k<GP5_BLOCK;++k)wet[k]=0.0f;
     if(!frost_tuner_route(wet))frost_tuner_block(&frost_tuner,dry,GP5_BLOCK);
 }
+#ifdef FROST_OVERLAYS
+/* The last silent block of a route change. It reads what the start of each effect's block reads from flash
+ * (instance_settled, the effect table, its parameters), which the steps before pushed out of the flash cache.
+ * Without it the first effect of the chain paid for all of that in the first block: up to 15,000 cycles,
+ * depending on where the code lay, and heavy presets missed that block (2026-12-29, pedal). Last in dsp-data
+ * flash and called through FROST_FAR, so no other function moves. */
+FROST_XCODE_AFTER_RODATA FROST_NOINLINE FROST_COLD void frost_route_prepare(void)
+{
+    unsigned i;volatile int read;
+    for(i=0;i<FROST_SLOTS;++i){
+        const FrostInstance *s=&frost_chain.slots[i];const FrostEffect *d=FROST_FAR(frost_effect_find)(s->type);
+        if(d){read=FROST_FAR(instance_settled)(s,d);(void)read;}
+    }
+}
+#endif
