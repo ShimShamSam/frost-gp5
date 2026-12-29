@@ -56,6 +56,18 @@ The output folder contains:
 - `RELEASE_NOTES.md`: supplied with `--notes /path/to/notes.md`, or a generated
   draft to complete before publication.
 
+Each successful beta or release also refreshes `web/` and `Frost_GP5.bin` in a
+sibling directory named after the checkout with a `-latest` suffix. For a
+checkout named `frost-gp5`, start the local server from the repository root
+with the following command and open http://localhost:8000.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory ../frost-gp5-latest/web
+```
+
+Use `../frost-gp5-latest/Frost_GP5.bin` for manual installation. The latest
+copies are outside `build/` and stay available when you archive a bundle.
+
 Existing output folders are never overwritten. Archive an earlier build or use
 a new version/beta number. The external stage path is printed for ELF/memory
 inspection. Beta/release chooses the version suffix and publication metadata;

@@ -94,6 +94,26 @@ class ReleaseBuildTests(unittest.TestCase):
         self.assertFalse(any((self.root / 'build').iterdir()))
         self.assertEqual((self.work / 'archive-all/build/frost-7.8.9/firmware.bin').read_bytes(), b'keep')
 
+    def test_latest_follows_beta_and_release_without_stale_web_assets(self):
+        latest = self.work / 'source-latest'
+        for version in ('7.8.9-beta.1', '7.8.9'):
+            bundle = self.root / 'build' / f'frost-{version}'
+            firmware = f'Frost_GP5_{version}.bin'
+            (bundle / 'web/firmware').mkdir(parents=True)
+            (bundle / 'web/firmware' / firmware).write_bytes(version.encode())
+            (bundle / firmware).write_bytes(version.encode())
+
+            release.refresh_latest(bundle, firmware, latest)
+
+            self.assertEqual((latest / 'Frost_GP5.bin').read_bytes(), version.encode())
+            self.assertEqual(list((latest / 'web/firmware').iterdir()),
+                             [latest / 'web/firmware' / firmware])
+            self.assertTrue((bundle / firmware).is_file())
+
+        with self.assertRaises(FileNotFoundError):
+            release.refresh_latest(bundle, 'missing.bin', latest)
+        self.assertEqual((latest / 'Frost_GP5.bin').read_bytes(), b'7.8.9')
+
 
 if __name__ == '__main__':
     unittest.main()
