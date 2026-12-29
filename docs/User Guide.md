@@ -971,9 +971,8 @@ tune, and only the mids and highs are driven, filtered or modulated.
   more lower (from about 80 to 100 Hz) and a quarter of the clean lows stays
   under the filter, so the note's fundamental is never lost.
 - **Graphic EQs** (EQ-3, EQ-5, EQ-7) move their bands and update the
-  frequency labels. EQ-5 uses the former CALIEQ bass frequencies. EQ-7
-  uses octave-spaced bands from 50 Hz to 3.2 kHz in Bass mode.
-  BASSEQ presets load as EQ-7 in Bass mode with their gains and level.
+  frequency labels. EQ-7 uses octave-spaced bands from 50 Hz to 3.2 kHz
+  in Bass mode.
 
 If you mostly play bass, set **GLOBAL SETTINGS → AUDIO → INSTRUMENT** to
 **BASS**: every model above that you add to a block from then on starts with

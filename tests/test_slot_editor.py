@@ -329,7 +329,7 @@ class SlotEditorTests(unittest.TestCase):
         self.remote_route(types=(2,1,2,3,255,255),token=8001);c.ge_deliver()
         c.ge_pump(40);self.settle()
         self.assertEqual(c.ge_type(0),2)
-        self.assertEqual(c.ge_actual_value(0,0),1.) # no old GAIN edit applied as EQ LOW
+        self.assertEqual(c.ge_actual_value(0,0),0.) # EQ-3 stays in Guitar mode
     def test_route_conflict_is_not_blindly_rebased_and_capacity_is_bounded(self):
         c=self.lib;self.settle();c.ge_queue_raw(0,0,1500);c.ge_type_change(4,0)
         self.assertEqual(c.ge_prepare(),36) # flush prior parameter before route

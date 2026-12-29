@@ -232,9 +232,6 @@ Graphic EQ controls start with **INSTR** when available, followed by **LEVEL** a
 | EQ-5 | 50, 125, 400, 1000, 4000 |
 | EQ-7 | 50, 100, 200, 400, 800, 1600, 3200 |
 
-Saved CALIEQ blocks load as EQ-5 with their instrument setting. Saved BASSEQ
-blocks load as EQ-7 in Bass mode. Both keep their band gains and output level.
-
 With **PEQ-3**, SHELVES 0 uses three bells, 1 changes the first band to a shelf,
 2 changes the first and last bands, and 3 uses three shelves. Q becomes a
 LOW/HIGH shape selector for a shelf. In PEQ-2 and PEQ-3, activating the last

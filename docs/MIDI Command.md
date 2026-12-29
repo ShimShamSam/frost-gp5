@@ -737,8 +737,6 @@ build whose NAM still has a cab of its own. Otherwise use the IR block's control
 
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
-| CALIEQ (legacy EQ-5 alias) | **0 80** (-12–12 dB); **1 240** (-12–12 dB); **2 750** (-12–12 dB); **3 2.2K** (-12–12 dB); **4 6.6K** (-12–12 dB); **5 LEVEL** (-12–12 dB); **6 INSTR** (GTR / BASS) |
-| BASSEQ (legacy EQ-7 Bass alias) | **0 50** (-15–15 dB); **1 100** (-15–15 dB); **2 200** (-15–15 dB); **3 400** (-15–15 dB); **4 800** (-15–15 dB); **5 1.6K** (-15–15 dB); **6 3.2K** (-15–15 dB); **7 LEVEL** (-15–15 dB) |
 | HLPF | **0 HP FREQ** (20–18000 hz); **1 HP Q** (0.5–2); **2 LP FREQ** (20–18000 hz); **3 LP Q** (0.5–2); **4 HP SLOPE** (12 DB / 24 DB / OFF / 6 DB / 18 DB); **5 LP SLOPE** (12 DB / 24 DB / OFF / 6 DB / 18 DB) |
 | LHSHELF | **0 LS FREQ** (20–18000 hz); **1 LS SLOPE** (0–1); **2 LS GAIN** (-18–18 db); **3 HS FREQ** (20–18000 hz); **4 HS SLOPE** (0–1); **5 HS GAIN** (-18–18 db) |
 | EQ-3 | **0 INSTR** (GTR / BASS); **1 LEVEL** (-15–15 db); **2 125** (-15–15 db); **3 1K** (-15–15 db); **4 8K** (-15–15 db) |

@@ -1,5 +1,6 @@
 #ifndef FROST_METADATA_H
 #define FROST_METADATA_H
+#include <stdint.h>
 /* Shared compile-time data only: safe for either processor, no DSP linkage.
  * Float and scaled integer representations are paired in each declaration.
  * Explicit literals preserve MSVC /fp:strict constant initialization. Host

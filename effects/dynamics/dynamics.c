@@ -1,3 +1,4 @@
+#include <string.h>
 #include "dynamics.h"
 #include "../common/frost_dsp.h"
 #include "../common/frost_bass.h"

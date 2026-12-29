@@ -32,7 +32,8 @@ class NewEffectsTests(unittest.TestCase):
             for t in g:
                 seen.append(t)
                 if t!=255:self.assertEqual(d['effects'][str(t)]['category'],cat)
-        self.assertEqual(sorted(seen),sorted((set(range(123))-{38,57})|{255}))   # 38/57 deprecated (merged into HLPF/GAIN): in catalog, not in picker
+        # Deprecated filters and graphic EQ aliases remain in the catalog only.
+        self.assertEqual(sorted(seen),sorted((set(range(123))-{38,57,59,116})|{255}))
     def test_hlpf_cutoff_response_and_slope(self):   # merged HPF+LPF block (type 37); type 38 is a deprecated passthrough
         p={0:1000.,1:.707,2:18000.,3:.707,4:0.,5:0.}   # HP stage, LP OFF
         self.assertAlmostEqual(self.gain(HP,1000,p),.707,delta=.025)

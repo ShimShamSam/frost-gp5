@@ -401,7 +401,10 @@ class LibraryTests(unittest.TestCase):
             y=self.run_(pluck(1024));self.assertTrue(all(math.isfinite(v) for v in y),t)
     # ---------------- presets ----------------
     def test_v2_snapshot_exact_roundtrip_and_v1_compatibility(self):
-        c=self.c;self.chain([0,1,2,3,EMPTY,EMPTY]);self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),1)
+        c=self.c;self.chain([0,1,7,3,EMPTY,EMPTY]);self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),1)
+        self.chain([2,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:0.,4:1.5}})
+        self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),6)
+        self.assertEqual(c.lib_snapshot_parameter(0,4),1.5)
         self.chain([GE9,DD3,VB2,TS,EMPTY,EMPTY],params={0:{6:-7.5,7:3.},1:{4:1.},2:{3:1.},3:{3:1.}})
         self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),6)
         self.assertEqual(c.lib_snapshot_parameter(0,6),-7.5);self.assertEqual(c.lib_snapshot_parameter(1,4),1.)
@@ -419,7 +422,7 @@ class LibraryTests(unittest.TestCase):
     def test_wire_v2_upload_download_exact_and_v1_unchanged(self):
         from preset_wire import request as up,checksum,decode as up_decode,BEGIN,WRITE,COMMIT
         from preset_download import request as down,decode as down_decode
-        c=self.c;self.chain([0,1,2,3,EMPTY,EMPTY])
+        c=self.c;self.chain([0,1,7,3,EMPTY,EMPTY])
         x=lambda p:ct.string_at(c.lib_download(0,p,len(p)),48)
         d=down_decode(x(down(1,0)));self.assertEqual(d['data'][1],L.PRESET_WORDS)
         self.chain([GE9,RV6,TS,3,EMPTY,EMPTY],params={0:{0:4.5,7:-2.},1:{3:3.},2:{3:1.}})
