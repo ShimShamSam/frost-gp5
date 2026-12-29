@@ -215,7 +215,8 @@ After the parameters, the menu has these controls:
 The EQ response screen shows the combined response as a bright line and
 each active band as a colored fill. The fill fades away from its frequency
 and uses the same band color as the web plot. The selected band's fill is
-brighter and sits above overlapping fills. On graphic EQs, the controls
+brighter and sits above overlapping fills. The selected point shows that
+band's gain setting, including Level on a graphic EQ. On graphic EQs, the controls
 start with **INSTR** when available, then **LEVEL**, then the bands in
 ascending frequency. Slow PARA turns adjust graphic EQ gain and level
 in 0.1 dB steps. For parametric EQ frequency, PARA moves in 10 Hz

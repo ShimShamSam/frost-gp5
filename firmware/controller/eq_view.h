@@ -127,7 +127,7 @@ static void eq_view_fill(int x,int y,int baseline,uint16_t color,unsigned alpha)
 }
 
 static void eq_view_draw(const FrostEqViewBand *bands,unsigned count,float level,
-                         unsigned range,float first_hz,float last_hz,float hz,unsigned selected_band,
+                         unsigned range,float first_hz,float last_hz,float hz,unsigned selected_band,int selected_gain_ddb,
                          const Parameter *p,int value,const char *message)
 {
     static const struct {unsigned hz;const char *label;} ticks[]={
@@ -192,7 +192,9 @@ static void eq_view_draw(const FrostEqViewBand *bands,unsigned count,float level
         line(x-1,combined[x-EQ_VIEW_LEFT-1],x,combined[x-EQ_VIEW_LEFT],COLOR(211,235,245));
     if(hz){
         const int x=eq_view_x(hz,first_hz,last_hz);
-        const int y=combined[x-EQ_VIEW_LEFT];
+        /* Like the web node, show the band's gain setting plus the output level. */
+        const float node_power=level*eq_view_gain(0.0230258509f*(float)selected_gain_ddb);
+        const int y=eq_view_power_y(node_power,gain_grid);
         const uint16_t color=eq_view_panel_word(eq_view_colors[selected_band]);
         rect(x-2,y-2,5,5,color);
         rect(x-1,y-1,3,3,BG);
@@ -254,6 +256,7 @@ static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Par
 {
     FrostEqViewBand bands[9];
     unsigned active=0,range=21,selected_band=9;
+    int selected_gain_ddb=0;
     float level=1.0f,hz=0.0f,first_hz=20.0f,last_hz=22000.0f;
     const unsigned peq=frost_peq_count(type);
     const unsigned dedicated=type==FROST_LH_SHELF;
@@ -266,7 +269,7 @@ static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Par
             const int shape_control=editor_integer(&editor,slot,base+1u);
             const int gain=editor_integer(&editor,slot,base+(peq?3u:2u));
             const unsigned frequency=(unsigned)editor_integer(&editor,slot,base+(peq?2u:0u));
-            if((control-(peq?1u:0u))/3u==i){hz=(float)frequency;selected_band=i;}
+            if((control-(peq?1u:0u))/3u==i){hz=(float)frequency;selected_band=i;selected_gain_ddb=gain;}
             if(!gain || (dedicated && !shape_control))continue;
             const unsigned shape=dedicated?1u+i:frost_peq_band_is_shelf(shelves,i,peq)?(shape_control==1?2u:1u):0u;
             float damping=shape?1.41421356f:100.0f/(float)(shape_control<25?71:shape_control);
@@ -283,13 +286,13 @@ static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Par
         for(unsigned i=0;i<g->count;++i){
             const unsigned index=g->level+1u+i;
             const int gain=editor_integer(&editor,slot,index);
-            if(control==index){hz=gb[i].hz;selected_band=i;}
+            if(control==index){hz=gb[i].hz;selected_band=i;selected_gain_ddb=gain;}
             if(gain)bands[active++]=eq_view_band(gb[i].hz,gb[i].k,(float)gain,gb[i].shape,i);
         }
     }
     int value=editor_integer(&editor,slot,control);
     if(peq)value=frost_peq_control_value((unsigned)editor_integer(&editor,slot,0),control,value,peq);
-    eq_view_draw(bands,active,level,range,first_hz,last_hz,hz,selected_band,desc,value,message);return 1;
+    eq_view_draw(bands,active,level,range,first_hz,last_hz,hz,selected_band,selected_gain_ddb,desc,value,message);return 1;
 }
 
 static int global_eq_view_render(unsigned row,const char *message)
@@ -302,7 +305,7 @@ static int global_eq_view_render(unsigned row,const char *message)
         if(b.gain_ddb)bands[active++]=eq_view_band((float)b.hz,100.0f/(float)b.q,(float)b.gain_ddb,b.shape,i);
     }
     const Parameter desc=global_eq_parameter(band,field);
-    eq_view_draw(bands,active,1.0f,eq_view_peq_range(3u,12u),20.0f,22000.0f,(float)globals.eq[band].hz,band,&desc,global_eq_value(band,field),message);
+    eq_view_draw(bands,active,1.0f,eq_view_peq_range(3u,12u),20.0f,22000.0f,(float)globals.eq[band].hz,band,globals.eq[band].gain_ddb,&desc,global_eq_value(band,field),message);
     return 1;
 }
 #endif

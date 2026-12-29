@@ -110,7 +110,10 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
         (boost>>11)*2u>((boost>>5)&63u) && (cut>>11)*2u<((cut>>5)&63u));
   parameter=7;++generation;snap("eq-9-selected-band-fill");
   const uint16_t selected_fill=pixels[38*160+eq_view_x(4000.0f,50.0f,20000.0f)];
-  check("selecting the boosted band brightens its fill", (selected_fill>>11)>(boost>>11)+8u);}
+  check("selecting the boosted band brightens its fill", (selected_fill>>11)>(boost>>11)+8u);
+  (void)editor_queue_parameter(&editor,1,0,120);settle();
+  check("the graphic EQ node shows the band's gain plus Level",
+        pixels[26*160+eq_view_x(4000.0f,50.0f,20000.0f)]==INK);}
  {const int low=eq_view_x(200.0f,20.0f,22000.0f)-eq_view_x(100.0f,20.0f,22000.0f);
   const int high=eq_view_x(16000.0f,20.0f,22000.0f)-eq_view_x(8000.0f,20.0f,22000.0f);
   float first,last;eq_view_graphic_limits(eq_view_graphic(FROST_GE7),&first,&last);
@@ -168,10 +171,16 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
       settle();parameter=3;param_head=0;view=VALUE;++generation;
       snap(i==0?"peq-1-boost":i==1?"peq-2-stacked-boost":"peq-3-stacked-boost");
       /* 1 kHz lands at x=88 on a 20 Hz–22 kHz logarithmic plot. */
-      if(eq_view_peq_range(i+1u,18u)!=ranges[i] || pixels[boosted_rows[i]*160u+88u]!=INK)matches=0;
+      const uint16_t curve=COLOR(211,235,245);
+      if(eq_view_peq_range(i+1u,18u)!=ranges[i] ||
+         pixels[boosted_rows[i]*160u+88u]!=(i?curve:INK))matches=0;
       for(unsigned b=0;b<=i;++b)(void)editor_queue_parameter(&editor,1,3u*b+3u,-180);
       settle();
-      if(pixels[(80u-boosted_rows[i])*160u+88u]!=INK)matches=0;
+      if(pixels[(80u-boosted_rows[i])*160u+88u]!=(i?curve:INK))matches=0;
+      if(i==2u){
+          check("the PEQ node tracks one band's gain with three bands stacked",
+                pixels[48u*160u+88u]==INK);
+      }
   }
   check("PEQ graph matches the web scale and fits stacked boosts and cuts",matches);}
  {static const unsigned types[]={FROST_PEQ1,FROST_PEQ2,FROST_PARAMETRIC_EQ};
