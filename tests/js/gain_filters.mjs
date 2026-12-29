@@ -1,8 +1,8 @@
 // The page follows the pedal: merged GAIN / HLPF, or the separate GAIN, BOOST, HPF and LPF of an earlier Frost (web/gain_filters.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { fitSwitch, isOld, oldPair, playedBlock, useOldPairs, wholeCatalog } from '../../web/gain_filters.js?v=1.21.24';
-import { storedValuesToHuman } from '../../web/stored_units.js?v=1.21.24';
+import { fitSwitch, isOld, oldPair, playedBlock, useOldPairs, wholeCatalog } from '../../web/gain_filters.js?v=1.21.35';
+import { storedValuesToHuman } from '../../web/stored_units.js?v=1.21.35';
 const read = async () => JSON.parse(await fs.readFile(new URL('../../web/effects.json', import.meta.url), 'utf8'));
 const cat = await read(), fresh = await read();
 
@@ -36,3 +36,9 @@ assert.equal(fitSwitch(cat, 9, 4), true); assert.equal(cat.effects[9].params.len
 assert.equal(cat.effects[9].params.at(-1).name, 'INSTR'); assert.equal(fitSwitch(cat, 88, 5), true); assert.equal(cat.effects[88].params.length, 5);
 wholeCatalog(cat); assert.deepEqual(cat, fresh); assert.equal(fitSwitch(cat, 9, 3), false); assert.equal(fitSwitch(cat, 1, 0), false);
 console.log('gain and filter variants ok');
+
+const graphicAliases = { effects: { 59: {alias: 118}, 116: {alias: 119} } };
+assert.deepEqual(playedBlock(59, [1, 2, 3, 4, 5, -6, 1], graphicAliases), {type: 118, values: [1, -6, 1, 2, 3, 4, 5]});
+assert.deepEqual(playedBlock(116, [1, 2, 3, 4, 5, 6, 7, -8], graphicAliases), {type: 119, values: [1, -8, 1, 2, 3, 4, 5, 6, 7]});
+assert.deepEqual(playedBlock(59, [1], graphicAliases), {type: 118, values: [0, 0, 1, 0, 0, 0, 0]});
+assert.deepEqual(playedBlock(116, [1]), {type: 116, values: [1]});

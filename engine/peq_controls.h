@@ -2,6 +2,7 @@
 #define FROST_PEQ_CONTROLS_H
 #include <stdint.h>
 #include "metadata.h"
+#define FROST_PEQ_COARSE_START_HZ 1000
 /* Shared metadata only. SHELVES 2 is Shelf/Bell/Shelf. The dual control
  * stores Q in hundredths (25..1000), or Shelf 0=LOW / 1=HIGH.
  * Changing roles reuses the stored value: a prior Q selects LOW, and a prior

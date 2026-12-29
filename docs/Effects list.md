@@ -214,21 +214,32 @@ SL-100 preserves very quiet signals through its clipping stages.
 
 | Pedal label | Description | Controls | Inspiration |
 |---|---|---|---|
-| CALIEQ | Cali 5-Band EQ: broad bands for the classic "V" (80 and 6.6K up, 750 down); best after an amp | 80, 240, 750, 2.2K, 6.6K, LEVEL, INSTR (GTR / BASS) | Mesa/Boogie Mark IIC+ graphic EQ |
-| BASSEQ | Bass Graphic EQ: seven bands for bass at the GEB-7's centres, ±15 dB each, and output level; the three close mids (400, 500, 800) are two thirds of an octave wide, the others one octave | 50, 120, 400, 500, 800, 4.5K, 10K, LEVEL | Boss GEB-7 |
 | HLPF | High/Low Pass: HP FREQ (20 Hz = OFF) and LP FREQ (18 kHz = OFF), each with Q and an OFF position and 6, 12, 18 or 24 dB/octave slopes; merges the old HPF and LPF | HP FREQ, HP Q, LP FREQ, LP Q, HP SLOPE, LP SLOPE | — |
 | LHSHELF | Independent low and high shelves with adjustable slopes | LS FREQ, LS SLOPE, LS GAIN, HS FREQ, HS SLOPE, HS GAIN | — |
-| EQ-3 | 3-Band Graphic EQ with three broad bells and an output level | 125, 1K, 8K, LEVEL | — |
-| EQ-5 | Five fixed bells and output level | LEVEL, 80, 240, 750, 2.2K, 6.6K | Mesa/Boogie Five-Band Graphic EQ |
-| EQ-7 | Seven octave-spaced bells and output level | LEVEL, 100, 200, 400, 800, 1.6K, 3.2K, 6.4K | Boss GE-7 |
+| EQ-3 | 3-Band Graphic EQ with three broad bells and an output level | 125, 1K, 8K, LEVEL, INSTR | — |
+| EQ-5 | Five fixed bells and output level | LEVEL, 80, 240, 750, 2.2K, 6.6K, INSTR | Mesa/Boogie Five-Band Graphic EQ |
+| EQ-7 | Seven fixed bells spanning the same guitar range as EQ-5 | INSTR, LEVEL, 80, 170, 350, 750, 1.5K, 3.2K, 6.6K | Boss GE-7 |
 | EQ-9 | 9-Band Graphic EQ; eight octave-spaced bells, a 16 kHz high shelf and output level, all ±15 dB | 62.5, 125, 250, 500, 1K, 2K, 4K, 8K, 16K, LEVEL | MXR-style octave band layout |
 | PEQ-1 | One adjustable bell or shelf | SHELF, B1 Q/SHAPE, B1 FREQ, B1 GAIN | — |
 | PEQ-2 | Two adjustable bells or shelves | SHELVES, B1 Q/SHAPE, B1 FREQ, B1 GAIN, B2 Q/SHAPE, B2 FREQ, B2 GAIN | — |
 | PEQ-3 | Three adjustable bells or shelves | SHELVES, B1 Q/SHAPE, B1 FREQ, B1 GAIN, B2 Q/SHAPE, B2 FREQ, B2 GAIN, B3 Q/SHAPE, B3 FREQ, B3 GAIN | — |
 
+Graphic EQ controls start with **INSTR** when available, followed by **LEVEL** and the bands in ascending frequency. The graphic EQs with **INSTR** have these centres in Bass mode.
+
+| Effect | Bass centres (Hz) |
+|---|---|
+| EQ-3 | 62.5, 500, 4000 |
+| EQ-5 | 50, 125, 400, 1000, 4000 |
+| EQ-7 | 50, 100, 200, 400, 800, 1600, 3200 |
+
+Saved CALIEQ blocks load as EQ-5 with their instrument setting. Saved BASSEQ
+blocks load as EQ-7 in Bass mode. Both keep their band gains and output level.
+
 With **PEQ-3**, SHELVES 0 uses three bells, 1 changes the first band to a shelf,
 2 changes the first and last bands, and 3 uses three shelves. Q becomes a
-LOW/HIGH shape selector for a shelf. For **LHSHELF**, slope 0 bypasses that shelf.
+LOW/HIGH shape selector for a shelf. In PEQ-2 and PEQ-3, activating the last
+shelf defaults to HIGH when the control still holds a bell's Q. An explicit
+LOW or HIGH choice is reused. For **LHSHELF**, slope 0 bypasses that shelf.
 The frequency plots show the combined response.
 
 ## Common controls

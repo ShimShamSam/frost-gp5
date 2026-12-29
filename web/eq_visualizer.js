@@ -2,6 +2,7 @@
 const NS = 'http://www.w3.org/2000/svg', DRAG_UPDATE_MS = 200;
 const MIN_FREQUENCY = 20, MAX_FREQUENCY = 18000, DISPLAY_LIMIT = 22000;
 const CONTROL_RATIO = MAX_FREQUENCY / MIN_FREQUENCY;
+let bandGradientId = 0;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export function frequencyReadout(hz, compact = false) {
   const khz = hz >= 1000;
@@ -41,24 +42,53 @@ export class EqView {
     this.element.setAttribute('aria-label', `${model.name} response`);
     const header = document.createElement('div'); header.className = 'eq-graph-heading';
     const title = document.createElement('strong'); title.textContent = 'EQ response';
-    this.status = document.createElement('span'); header.append(title, this.status);
+    this.status = document.createElement('span'); header.append(title);
     this.svg = svg('svg', { role: 'group', 'aria-label': `EQ response. ${model.help}` });
     this.svg.append(svg('desc', {}, model.help));
     this.grid = svg('g', { class: 'eq-grid', 'aria-hidden': 'true' });
     this.fill = svg('path', { class: 'eq-fill', 'aria-hidden': 'true' });
     this.curve = svg('path', { class: 'eq-curve', 'aria-hidden': 'true' });
-    this.svg.append(this.fill, this.grid, this.curve);
+    this.bandCurves = [];
+    this.svg.append(this.fill, this.grid);
+    if (model.bandResponses) {
+      this.element.className += ' eq-with-band-curves';
+      const legend = document.createElement('div'); legend.className = 'eq-legend';
+      const combined = document.createElement('span'); combined.className = 'eq-legend-combined';
+      combined.textContent = 'Combined'; legend.append(combined);
+      for (let band = 1; band <= model.count; band++) {
+        const label = document.createElement('span'); label.className = `eq-band-${band}`;
+        label.textContent = `Band ${band}`; legend.append(label);
+        const group = svg('g', { class: `eq-band-curve eq-band-${band}`, 'aria-hidden': 'true' });
+        const id = `eq-band-gradient-${++bandGradientId}`;
+        const gradient = svg('linearGradient', { id, gradientUnits: 'userSpaceOnUse' });
+        for (const [offset, opacity] of [[0, 0], [.125, .12], [.25, .5], [.5, 1], [.75, .5], [.875, .12], [1, 0]]) {
+          gradient.append(svg('stop', { offset, 'stop-opacity': opacity }));
+        }
+        const defs = svg('defs'); defs.append(gradient);
+        const fill = svg('path', { class: 'eq-band-fill', fill: `url(#${id})` });
+        group.append(defs, fill); this.svg.append(group);
+        this.bandCurves.push({ group, fill, gradient });
+      }
+      header.append(legend);
+    }
+    header.append(this.status);
+    this.svg.append(this.curve);
     this.nodes = Array.from({length: model.count}, (_, band) => this.makeNode(band));
     const points = this.nodes.map((_, band) => model.point(this.defaults, band));
     this.axis = model.responseAxis ?? (model.responseRange ? {min: -model.responseRange, max: model.responseRange, step: 12} :
       gainAxis(points));
-    const frequencies = points.map(point => point.hz);
+    const frequencies = model.frequencyBounds ?? points.map(point => point.hz);
     this.frequencyMin = model.fixedFrequencies ? Math.max(MIN_FREQUENCY, Math.round(Math.min(...frequencies) / 1.25)) : MIN_FREQUENCY;
     this.frequencyMax = model.fixedFrequencies ? Math.min(DISPLAY_LIMIT, Math.max(...frequencies) * 1.25) : DISPLAY_LIMIT;
     this.frequencyRatio = this.frequencyMax / this.frequencyMin;
     const help = document.createElement('p'); help.className = 'eq-graph-help';
     help.textContent = model.help;
     this.element.append(header, this.svg, help);
+    this.onDocumentClick = event => {
+      const active = this.nodes[this.selectedBand]?.node;
+      if (active && !this.drag && !active.contains(event.target)) this.selectBand();
+    };
+    this.element.ownerDocument?.addEventListener('click', this.onDocumentClick, true);
     this.layout();
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(() => this.layout()); this.resize.observe(this.svg);
@@ -77,6 +107,7 @@ export class EqView {
     const detailLabel = svg('text', { class: 'eq-point-label', y: 25, 'text-anchor': 'middle', 'aria-hidden': 'true' });
     node.append(hit, dot, number, readout, detailLabel); this.svg.append(node);
     node.addEventListener('click', () => this.selectBand(band));
+    node.addEventListener('focus', () => this.selectBand(band));
     node.addEventListener('pointerdown', event => {
       if (event.button !== 0) return;
       this.selectBand(band);
@@ -129,7 +160,9 @@ export class EqView {
   selectBand(band) {
     if (this.selectedBand === band) return;
     this.nodes[this.selectedBand]?.node.removeAttribute('data-selected');
-    this.nodes[band].node.setAttribute('data-selected', 'true');
+    this.bandCurves[this.selectedBand]?.group.removeAttribute('data-selected');
+    this.nodes[band]?.node.setAttribute('data-selected', 'true');
+    this.bandCurves[band]?.group.setAttribute('data-selected', 'true');
     this.selectedBand = band;
   }
   allowed() { return this.editable && this.canEdit(); }
@@ -177,7 +210,10 @@ export class EqView {
     this.cancelDraw(); this.flushEdits(publish);
     this.drag = null; this.preview = null; this.draw(); this.end(this.element, publish, band);
   }
-  destroy() { this.stopDrag(false); this.flushEdits(false); this.cancelDraw(); this.resize?.disconnect(); }
+  destroy() {
+    this.element.ownerDocument?.removeEventListener('click', this.onDocumentClick, true);
+    this.stopDrag(false); this.flushEdits(false); this.cancelDraw(); this.resize?.disconnect();
+  }
   x(hz) { return 48 + Math.log(hz / this.frequencyMin) / Math.log(this.frequencyRatio) * this.plotWidth; }
   frequencyAt(position) { return this.frequencyMin * this.frequencyRatio ** clamp(position, 0, 1); }
   y(db) {
@@ -191,14 +227,6 @@ export class EqView {
     this.responseGrid = Array.from({length: 320}, (_, i) => ({
       x: (48 + i / 319 * this.plotWidth).toFixed(2), frequency: this.frequencyAt(i / 319)
     }));
-    if (this.model.fixedFrequencies) {
-      // Fixed band positions only change when the graph is laid out.
-      for (let i = 0; i < this.model.count; i++) {
-        const frequency = this.model.point(this.defaults, i).hz;
-        this.responseGrid.push({x: this.x(frequency).toFixed(2), frequency});
-      }
-      this.responseGrid.sort((a, b) => a.frequency - b.frequency);
-    }
     this.curveKey = null;
     this.svg.setAttribute('viewBox', `0 0 ${this.width} ${this.height}`);
     this.drawGrid();
@@ -247,6 +275,47 @@ export class EqView {
     this.requestDraw();
   }
   setEnabled(enabled) { if (this.enabled !== enabled) { this.enabled = enabled; if (this.drag) this.requestDraw(); else this.draw(); } }
+  drawResponse(visual, offset) {
+    const response = this.model.prepare(visual);
+    let samples = this.responseGrid;
+    const individual = this.bandCurves.map((_, band) => {
+      const point = this.model.point(visual, band);
+      return point.gain ? { hz: point.hz, points: [] } : null;
+    });
+    const bandDb = individual.length ? new Float64Array(individual.length) : undefined;
+    if (individual.some(Boolean)) {
+      // Include each exact band frequency so the grid captures narrow bells.
+      samples = [...samples, ...individual.filter(Boolean).map(({hz}) => ({
+        x: this.x(hz).toFixed(2), frequency: hz,
+      }))].sort((a, b) => a.frequency - b.frequency);
+    }
+    const points = samples.map(({x, frequency}) => {
+      const total = response(frequency, bandDb);
+      for (let band = 0; band < individual.length; band++) {
+        if (individual[band]) individual[band].points.push(`${x},${this.y(bandDb[band] + offset).toFixed(2)}`);
+      }
+      return `${x},${this.y(total).toFixed(2)}`;
+    }).join(' L');
+    this.curve.setAttribute('d', 'M' + points);
+    if (!individual.length) {
+      const bottom = this.y(this.axis.min);
+      this.fill.setAttribute('d', `M48,${bottom} L${points} L${this.width - 24},${bottom} Z`);
+      return;
+    }
+    const baseline = this.y(offset);
+    // The plot is logarithmic, so fade over the same span in octaves at every node.
+    const fadeWidth = Math.log(8) / Math.log(this.frequencyRatio) * this.plotWidth;
+    this.bandCurves.forEach(({fill, gradient}, band) => {
+      const shape = individual[band];
+      const path = shape?.points.join(' L');
+      if (shape) {
+        const center = this.x(shape.hz);
+        gradient.setAttribute('x1', center - fadeWidth);
+        gradient.setAttribute('x2', center + fadeWidth);
+      }
+      fill.setAttribute('d', path ? `M48,${baseline} L${path} L${this.width - 24},${baseline} Z` : '');
+    });
+  }
   draw() {
     this.cancelDraw(); this.lastAllowed = this.allowed();
     let visual = this.values;
@@ -258,11 +327,7 @@ export class EqView {
     const key = this.model.curveKey ? this.model.curveKey(visual) : visual.join(',');
     const offset = this.model.plotOffset?.(visual) ?? 0;
     if (this.curveKey !== key) {
-      const response = this.model.prepare(visual);
-      const points = this.responseGrid.map(({x, frequency}) => `${x},${this.y(response(frequency)).toFixed(2)}`).join(' L');
-      this.curve.setAttribute('d', 'M' + points);
-      const bottom = this.y(this.axis.min);
-      this.fill.setAttribute('d', `M48,${bottom} L${points} L${this.width - 24},${bottom} Z`);
+      this.drawResponse(visual, offset);
       this.curveKey = key;
     }
     const bypassed = String(!this.enabled);

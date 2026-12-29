@@ -1,13 +1,17 @@
 // Interaction pattern follows Mic Mechanic X's EQ view: drag frequency/gain,
 // scroll Q or Shelf, arrows for frequency/gain and Alt+arrows for Q. No audio access.
 // Response math mirrors effects/parametric_eq's TPT state-variable sections.
-import { EqView, frequencyPosition, positionFrequency } from './eq_visualizer.js?v=1.21.24';
+import { EqView, frequencyPosition, positionFrequency } from './eq_visualizer.js?v=1.21.35';
 const FS = 48000;
 const TYPES = ['Bell', 'Low Shelf', 'High Shelf'];
 export const DEFAULTS = [0, 71, 250, 0, 71, 1000, 0, 71, 4000, 0];
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const countBands = values => Math.max(1, (values.length - 1) / 3);
 export const isShelf = (shelves, band, count = 3) => shelves >= count || (shelves >= 1 && band === 0) || (shelves >= 2 && band === count - 1);
+export function newLastShelfShape(values, shelves, count) {
+  const shape = 3 * count - 2;
+  return count > 1 && shelves >= 2 && values[0] < 2 && values[shape] > 1 ? shape : null;
+}
 export const bandType = (values, band) => isShelf(values[0], band, countBands(values)) ? (values[band * 3 + 1] === 1 ? 2 : 1) : 0;
 export function peqValue(values, index, raw = values[index]) {
   if (index > 0 && index % 3 === 1) return isShelf(values[0], (index - 1) / 3, countBands(values)) ? (raw === 1 ? 1 : 0) : raw < 25 ? 71 : raw;
@@ -75,6 +79,7 @@ export function createParametricEqModel(defaults, name, {
   const responseRange = Math.ceil((count * gainLimit + 6) / 12) * 12;
   return {
     defaults, count, name,
+    bandResponses: true,
     responseAxis: {min: -responseRange, max: responseRange, step: responseRange <= 24 ? 6 : 12},
     help: 'Drag: frequency / gain · Scroll: Q / Shelf · ← →: 10 Hz · ↑ ↓: 0.1 dB · Alt + ↑ ↓: Q / Shelf · Shift: larger steps · Home: 0 dB',
     quantize(index, value, values) {
@@ -104,9 +109,15 @@ export function createParametricEqModel(defaults, name, {
     }).join('|'),
     prepare(values) {
       const bands = bandIndices.map(band => prepareBand(values, band, typeAt(values, band), gainLimit, shelfQAt(values, band)));
-      return frequency => {
+      return (frequency, bandDb) => {
         const warped = Math.tan(Math.PI * frequency / FS);
-        return bands.reduce((sum, band) => sum + sectionDb(band, warped), 0);
+        let total = 0;
+        for (let band = 0; band < bands.length; band++) {
+          const db = sectionDb(bands[band], warped);
+          if (bandDb) bandDb[band] = db;
+          total += db;
+        }
+        return total;
       };
     }
   };

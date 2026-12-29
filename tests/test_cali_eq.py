@@ -19,8 +19,8 @@ class CaliEqTests(unittest.TestCase):
         c=cls.c=ct.CDLL(str(build(ROOT/('build/cali_eq_tests.dll' if os.name=='nt' else 'build/cali_eq_tests.so'),ROOT/'tests/new_effects_host.c')))
         c.ne_set.argtypes=[ct.c_uint,ct.c_float];c.ne_render.argtypes=[ct.POINTER(ct.c_float),ct.POINTER(ct.c_float),ct.c_uint]
         c.lib_bound.restype=ct.c_float;c.lib_name.restype=ct.c_char_p
-    def render(self,x,params=None):
-        self.c.ne_reset(CALI_EQ)
+    def render(self,x,params=None,effect=CALI_EQ):
+        self.c.ne_reset(effect)
         for i,v in (params or {}).items():self.assertEqual(self.c.ne_set(i,v),1,(i,v))
         a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))();self.c.ne_render(a,b,len(x))
         y=list(b);self.assertTrue(all(math.isfinite(v) for v in y));return y
@@ -36,7 +36,14 @@ class CaliEqTests(unittest.TestCase):
         d=json.loads((ROOT/'web/effects-48k.json').read_text())
         e=d['effects'][str(CALI_EQ)];self.assertEqual([p['name'] for p in e['params']],['80','240','750','2.2K','6.6K','LEVEL','INSTR'])
         eq=d['categories'].index('EQ');self.assertEqual(c.lib_category(CALI_EQ),eq)
-        self.assertEqual(d['picker'][eq].count(CALI_EQ),1)
+        self.assertNotIn(CALI_EQ,d['picker'][eq])
+        self.assertEqual(e['alias'],118)
+    def test_legacy_id_uses_eq5_in_both_modes(self):
+        x=sine(240.,8192)
+        for mode in (0,1):
+            old={0:3.,2:-7.,4:1.,5:-4.,6:mode}
+            new={0:mode,1:-4.,2:3.,4:-7.,6:1.}
+            self.assertEqual(self.render(x,old),self.render(x,new,effect=118))
     def test_flat_is_transparent(self):
         for f in (100.,1000.,5000.):
             self.assertAlmostEqual(db(self.settled(f),f),0.,delta=.02,msg=f)
@@ -49,11 +56,10 @@ class CaliEqTests(unittest.TestCase):
         self.assertAlmostEqual(db(self.settled(6600.,{0:12.}),6600.),0.,delta=.3)    # 80 Hz boost leaves 6.6 kHz alone
         self.assertAlmostEqual(db(self.settled(80.,{4:12.}),80.),0.,delta=.3)        # 6.6 kHz boost leaves 80 Hz alone
     def test_band_has_a_broad_response(self):
-        # A -12 dB cut still reaches about -5 dB half an octave from the centre.
+        # The EQ-5 bell gives about -10.4 dB half an octave from a -12 dB cut.
         f=750.*2**.5
         cut=db(self.settled(f,{2:-12.}),f)
-        self.assertGreater(cut,-7.)
-        self.assertLess(cut,-4.)
+        self.assertAlmostEqual(cut,-10.4,delta=.3)
     def test_classic_v_scoops_mids_and_lifts_lows_and_highs(self):
         v={0:6.,1:0.,2:-8.,3:0.,4:5.}
         lo,mid,hi=(db(self.settled(f,v),f) for f in (80.,750.,6600.))

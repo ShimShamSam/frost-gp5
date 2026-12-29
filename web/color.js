@@ -3,11 +3,11 @@
 // enclosure in the category's colour, always the same knob, white labels, a small red LED, a pictogram in the middle
 // (color_icons.js) and the name at the bottom left. live.js lays the working controls over them (colorKit, cabKit).
 // Units are millimetres: an enclosure is 48, 66 or 99 mm wide and 117.5 mm tall.
-import { ICONS } from './color_icons.js?v=1.21.24';
+import { ICONS } from './color_icons.js?v=1.21.35';
 
 const dark = () => typeof document !== 'undefined' && document.documentElement?.dataset?.palette === 'dark';   // Skin · Color Dark
 // Keep the pictures on the same version as the editor; Pages staging fingerprints this literal along with module and CSS URLs.
-const IMGV = '?v=1.21.24', pic = n => `gear/color/${n}.webp${IMGV}`, boxPic = n => `gear/color/${dark() ? 'dark/' : ''}${n}.webp${IMGV}`;
+const IMGV = '?v=1.21.35', pic = n => `gear/color/${n}.webp${IMGV}`, boxPic = n => `gear/color/${dark() ? 'dark/' : ''}${n}.webp${IMGV}`;
 /** The pedals of the Color skins (data-gear="color"). */
 export const isColor = () => typeof document !== 'undefined' && document.documentElement?.dataset?.gear === 'color';
 // widths: S one knob, N most effects, W many controls, XS a free place
@@ -33,9 +33,17 @@ export const stepped = p => !!p?.labels && p.labels.length > 2 && (p.labels.ever
 const onOff = p => /^off$/i.test(p.labels[0]) && /^on$/i.test(p.labels[1]);
 /** A long list of named choices (CLEARCOAT's 17 rooms): picked on a screen at the top of the pedal, like the cabinet's IR. */
 const screenPick = eff => (eff?.params || []).findIndex(p => p.labels?.length > 8 && !p.labels.every(l => String(l).length <= 2));
+export function graphicLayout(params) {
+  const sliders = [], toggles = [];
+  params.forEach((p, i) => {
+    if (p.labels) toggles.push(i);
+    else sliders.push(i);
+  });
+  return { knobs: [], toggles, rest: [], sliders };
+}
 export function colorLayout(eff, graphicEq) {
   const params = eff?.params || [];
-  if (graphicEq) return { knobs: [], toggles: [], rest: [], sliders: params.map((p, i) => i), size: 'W', display: -1 };
+  if (graphicEq) return { ...graphicLayout(params), size: 'W', display: -1 };
   if (eff?.short === 'IR') return { knobs: [0, 1, 2], toggles: [], rest: [], sliders: [], size: 'N', display: -1 };
   const knobs = [], toggles = [], rest = [], selectors = [], display = displayParam(eff), pick = display < 0 && eff?.short !== 'NAM' ? screenPick(eff) : -1;
   // a pedal with a screen has room for three switches in a row (the delay: HOLD, TAIL, FOOT)

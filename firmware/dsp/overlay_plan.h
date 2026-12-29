@@ -20,6 +20,8 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
     for(i=FROST_RECTIFIER;i<=FROST_5150;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_JCM800];
     frost_ovl_plan_cache.index[FROST_EQ]=frost_ovl_plan_cache.index[FROST_PARAMETRIC_EQ];
     for(i=FROST_GE5;i<=FROST_LH_SHELF;++i)frost_ovl_plan_cache.index[i]=frost_ovl_plan_cache.index[FROST_PARAMETRIC_EQ];
+    frost_ovl_plan_cache.index[FROST_CALI_EQ]=frost_ovl_plan_cache.index[FROST_PARAMETRIC_EQ];
+    frost_ovl_plan_cache.index[FROST_BASSEQ]=frost_ovl_plan_cache.index[FROST_PARAMETRIC_EQ];
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
 #if defined(FROST_LOAD_ADMIT) && defined(__arm__) && defined(GP5_FIRMWARE)
     /* Retain the original flash tables and their addresses. */
@@ -171,6 +173,8 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
     FrostOvlKernel volatile *kernel=frost_ovl_kernel;
     for(i=0;i<FROST_EFFECTS;++i)kernel[i]=0;
     frost_nam_block_kernel=0;frost_amphead_block_kernel=0;frost_sl100_block_kernel=0;
+    frost_ovl_plan_cache.index[FROST_CALI_EQ]=frost_ovl_plan_cache.index[FROST_PARAMETRIC_EQ];
+    frost_ovl_plan_cache.index[FROST_BASSEQ]=frost_ovl_plan_cache.index[FROST_PARAMETRIC_EQ];
     frost_ovl_plan_cache.first=FROST_OVL_MODULE_COUNT;
     /* Keep: wanted modules already intact in the pool stay where they are; each new
      * one goes into the first free gap. Modules no longer wanted stay usable until a
@@ -239,6 +243,8 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD void frost_ovl_plan_load(const void *
                 FROST_EQ_ALIAS(FROST_PEQ1,frost_peq1_sample);
                 FROST_EQ_ALIAS(FROST_PEQ2,frost_peq2_sample);
                 FROST_EQ_ALIAS(FROST_LH_SHELF,frost_lh_shelf_sample);
+                FROST_EQ_ALIAS(FROST_CALI_EQ,frost_cali_eq_alias_sample);
+                FROST_EQ_ALIAS(FROST_BASSEQ,frost_basseq_alias_sample);
 #undef FROST_EQ_ALIAS
             }
             /* one amp block pointer: the clean block if ampheads is loaded (it hands lead voices to ampleads), else the lead block */

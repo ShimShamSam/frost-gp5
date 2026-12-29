@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { EqView } from '../../web/eq_visualizer.js';
+import { eqModel, graphicBandLabel } from '../../web/eq_models.js';
+import { newLastShelfShape } from '../../web/parametric_eq.js';
 import { ParametricEqView, responseDb, bandResponseDb, frequencyPosition, positionFrequency, DEFAULTS, bandType, peqParameter, peqValue } from '../../web/parametric_eq.js';
 const defaults = [...DEFAULTS];
 for (const hz of [20,250,1000,10000,18000]) assert.ok(Math.abs(positionFrequency(frequencyPosition(hz))-hz)<1e-8);
@@ -27,23 +31,68 @@ for (let band=0;band<3;band++) for (const hz of [20,18000]) for (const q of [25,
   for (let i=0;i<100;i++) assert.ok(Number.isFinite(bandResponseDb(v,band,positionFrequency(i/99))));
 }
 class Element {
-  constructor(tag) { this.tag = tag; this.children = []; this.attributes = {}; this.listeners = {}; this.dataset = {}; this.rect = {width: 900, height: 300}; }
+  constructor(tag) { this.tag = tag; this.ownerDocument = document; this.children = []; this.attributes = {}; this.listeners = {}; this.dataset = {}; this.rect = {width: 900, height: 300}; }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return this.attributes[key]; }
+  removeAttribute(key) { delete this.attributes[key]; }
   addEventListener(key, fn) { this.listeners[key] = fn; }
+  contains(node) { return this === node || this.children.some(child => child.contains(node)); }
   getBoundingClientRect() { return this.rect; }
   focus() { document.activeElement = this; }
   setPointerCapture(pointer) { this.pointer = pointer; }
 }
-globalThis.document = { createElement: tag => new Element(tag), createElementNS: (ns, tag) => new Element(tag) };
+const outsideClicks = new Set();
+globalThis.document = {
+  createElement: tag => new Element(tag), createElementNS: (ns, tag) => new Element(tag),
+  addEventListener: (type, fn) => { if (type === 'click') outsideClicks.add(fn); },
+  removeEventListener: (type, fn) => { if (type === 'click') outsideClicks.delete(fn); },
+};
 let observed, disconnected = 0;
 globalThis.ResizeObserver = class { constructor(fn) { this.fn = fn; } observe(element) { observed = element; } disconnect() { disconnected++; } };
 const edits = []; let begin = 0, end = 0, canEdit = true;
 const graph = new ParametricEqView({values: defaults, change: edit => edits.push(edit), canEdit: () => canEdit, begin: () => begin++, end: () => end++});
 assert.equal(edits.length, 0, 'rendering never writes to the pedal');
 assert.equal(observed, graph.svg);
+assert.ok(graph.bandCurves.every(({fill}) => fill.getAttribute('d') === ''));
+const overlapping = [2, 1, 120, 180, 1000, 1010, -180, 0, 6460, 1];
+graph.update(overlapping);
+const notch = 1010;
+const x = graph.x(notch).toFixed(2);
+const point = db => `${x},${graph.y(db).toFixed(2)}`;
+for (const [band, {group, fill, gradient}] of graph.bandCurves.entries()) {
+  const colorClass = `eq-band-${band + 1}`;
+  assert.ok(group.getAttribute('class').split(' ').includes(colorClass));
+  assert.ok(graph.nodes[band].node.getAttribute('class').split(' ').includes(colorClass));
+  assert.equal(group.children.filter(node => node.tag === 'path').length, 1);
+  assert.ok(fill.getAttribute('d').includes(point(bandResponseDb(overlapping, band, notch))));
+  assert.ok(fill.getAttribute('d').startsWith(`M48,${graph.y(0)} L`));
+  assert.equal(fill.getAttribute('fill'), `url(#${gradient.getAttribute('id')})`);
+  const center = (Number(gradient.getAttribute('x1')) + Number(gradient.getAttribute('x2'))) / 2;
+  assert.ok(Math.abs(center - graph.x(overlapping[band * 3 + 2])) < 1e-9);
+  assert.equal(gradient.children[0].getAttribute('stop-opacity'), '0');
+  assert.equal(gradient.children[3].getAttribute('stop-opacity'), '1');
+  assert.equal(gradient.children.at(-1).getAttribute('stop-opacity'), '0');
+}
+assert.ok(graph.curve.getAttribute('d').includes(point(responseDb(overlapping, notch))));
+const previousFade = Number(graph.bandCurves[1].gradient.getAttribute('x1'));
+graph.update(overlapping.map((value, index) => index === 5 ? 2020 : value));
+assert.ok(Math.abs(Number(graph.bandCurves[1].gradient.getAttribute('x1')) - previousFade -
+  (graph.x(2020) - graph.x(notch))) < 1e-9);
+graph.nodes[1].node.listeners.click();
+assert.equal(graph.bandCurves[1].group.getAttribute('data-selected'), 'true');
+graph.nodes[0].node.listeners.focus();
+assert.equal(graph.bandCurves[1].group.getAttribute('data-selected'), undefined);
+assert.equal(graph.bandCurves[0].group.getAttribute('data-selected'), 'true');
+for (const click of outsideClicks) click({target: graph.nodes[0].node.children[0]});
+assert.equal(graph.nodes[0].node.getAttribute('data-selected'), 'true');
+const curveBeforeDeselect = graph.curve.getAttribute('d');
+for (const click of outsideClicks) click({target: graph.svg});
+assert.equal(graph.nodes[0].node.getAttribute('data-selected'), undefined);
+assert.equal(graph.bandCurves[0].group.getAttribute('data-selected'), undefined);
+assert.equal(graph.curve.getAttribute('d'), curveBeforeDeselect);
+assert.equal(edits.length, 0);
 for (const gain of [-180, 180]) {
   graph.update([0, 71, 1000, gain, 71, 1000, gain, 71, 1000, gain]);
   const curveY = graph.curve.getAttribute('d').slice(1).split(' L').map(point => Number(point.split(',')[1]));
@@ -87,6 +136,7 @@ assert.equal(one.getAttribute('data-off'), 'true'); assert.equal(responseDb(grap
 graph.svg.rect = {width: 360, height: 250}; graph.layout();
 assert.equal(graph.width, 360); assert.ok(!graph.curve.getAttribute('d').includes('NaN'));
 one.listeners.pointerdown(event()); graph.destroy();
+assert.equal(outsideClicks.size, 0);
 assert.equal(begin, end); assert.equal(disconnected, 1);
 console.log('PEQ response, drag, Q scroll, keyboard, limits, disabled/off/bypass states and cleanup passed');
 
@@ -229,3 +279,62 @@ roles.setParameter(0,0);roles.draw();
 assert.ok(roles.nodes[2].node.getAttribute('aria-valuetext').includes('Q 0.71'));
 roles.destroy();
 console.log('Three-band shelf mapping, Shelf controls and third-band interaction passed');
+for (const count of [2, 3]) {
+  const shape = count * 3 - 2, values = DEFAULTS.slice(0, count * 3 + 1);
+  assert.equal(newLastShelfShape(values, 1, count), null);
+  assert.equal(newLastShelfShape(values, 2, count), shape);
+  values[shape] = 0;
+  assert.equal(newLastShelfShape(values, 2, count), null, 'honor an explicit low shelf');
+  values[shape] = 71;
+  values[0] = 2;
+  assert.equal(newLastShelfShape(values, count, count), null, 'do not alter an already active shelf');
+}
+
+const {effects} = JSON.parse(readFileSync(new URL('../../web/effects-48k.json', import.meta.url)));
+for (const type of [2, 31, 59, 116, 118, 119]) {
+  const effect = effects[type], model = eqModel(effect), values = [...model.defaults];
+  values[effect.eq_level] = 30;
+  const band = 1, [index] = model.indices(band);
+  values[index] = -60;
+  const {hz} = model.point(values, band);
+  const bandDb = new Float64Array(model.count);
+  const total = model.prepare(values)(hz, bandDb);
+  assert.ok(Math.abs(bandDb[band] + 6) < 1e-6, effect.short);
+  assert.ok(Math.abs(total + 3) < 1e-6, effect.short);
+  const view = new EqView({model, values, change() {}});
+  assert.equal(view.bandCurves.length, effect.eq_bands.length);
+  const fill = view.bandCurves[band].fill.getAttribute('d');
+  assert.ok(fill.startsWith(`M48,${view.y(3)} L`));
+  assert.ok(fill.includes(`${view.x(hz).toFixed(2)},${view.y(-3).toFixed(2)}`));
+  const mode = {2: [1000, 500, '1K', '500'], 118: [240, 125, '240', '125'], 119: [170, 100, '170', '100']}[type];
+  if (mode) {
+    const [guitarHz, bassHz, guitarLabel, bassLabel] = mode;
+    assert.equal(hz, guitarHz);
+    assert.equal(graphicBandLabel(effect, values, band), guitarLabel);
+    values[effect.eq_instr] = 1;
+    view.update(values);
+    assert.equal(model.point(values, band).hz, bassHz);
+    assert.equal(graphicBandLabel(effect, values, band), bassLabel);
+    assert.ok(Math.abs(model.prepare(values)(bassHz) + 3) < 1e-6);
+    assert.notEqual(view.bandCurves[band].fill.getAttribute('d'), fill);
+  }
+  view.destroy();
+}
+assert.deepEqual(effects[59].eq_bands, effects[118].eq_bands);
+assert.deepEqual(effects[59].eq_bass_bands, effects[118].eq_bass_bands);
+assert.deepEqual(effects[116].eq_bands, effects[119].eq_bass_bands);
+const eq5Guitar = effects[118].eq_bands.map(([hz]) => hz);
+const eq7Guitar = effects[119].eq_bands.map(([hz]) => hz);
+assert.deepEqual([eq7Guitar[0], eq7Guitar.at(-1)], [eq5Guitar[0], eq5Guitar.at(-1)]);
+assert.deepEqual(effects[119].eq_bass_bands.map(([hz]) => hz), [50, 100, 200, 400, 800, 1600, 3200]);
+console.log('Graphic EQs draw band fills, with LEVEL and Guitar/Bass instrument tracking');
+
+// The controller uses the same RGB triplets before RGB565 quantization.
+const styles = readFileSync(new URL('../../web/rig.css', import.meta.url), 'utf8');
+const eqView = readFileSync(new URL('../../firmware/controller/eq_view.h', import.meta.url), 'utf8');
+const palette = [...eqView.matchAll(/FROST_RGB565\(0x(..),0x(..),0x(..)\)/g)].map(([, red, green, blue]) => red + green + blue);
+assert.equal(palette.length, 9);
+assert.equal(palette[0], styles.match(/\.eq-visualizer \{ --band-color: #(\w{6})/)[1]);
+for (let i = 1; i < palette.length; i++) {
+  assert.equal(palette[i], styles.match(new RegExp(`\\.eq-band-${i + 1} \\{ --band-color: #(\\w{6})`))[1]);
+}

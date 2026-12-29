@@ -20,9 +20,11 @@ Defaults are zero gain, Q 0.71 and 250 / 1000 / 4000 Hz, with SHELVES 0.
 The dual control stores integer Q hundredths (25–1000) for a bell, or
 0=LOW / 1=HIGH for a shelf. Its canonical metadata range is 0–1000 with
 scale 1. The pedal and website display the contextual Q or Shelf.
-Changing a bell to a shelf interprets its old Q as LOW; changing a shelf
-back to a bell uses Q 0.71 until edited. Setting Shelf overwrites the
-previous Q value. Other controls retain their values when SHELVES changes.
+Activating the last shelf in PEQ-2 or PEQ-3 selects HIGH when the control
+still holds Q. Other newly activated shelves default to LOW. An explicit
+LOW or HIGH is reused, and loading a preset uses its stored values. Changing
+a shelf back to a bell uses Q 0.71 until edited if its Q was replaced by a
+shelf shape. Other controls retain their values when SHELVES changes.
 Frequency is stored in Hz; gain is a DSP float in dB (human integer tenths).
 PEQ-3 is effect 117 in the 48 kHz catalog. PEQ-1, PEQ-2, the two new graphic
 EQs and LHSHELF occupy the other new IDs. The upstream effect IDs are

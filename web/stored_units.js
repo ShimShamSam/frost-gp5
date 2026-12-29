@@ -130,8 +130,8 @@ const PARAMS = [
   /* 115 */ [[0,11,1],[0,4,1],[0,5,1],[0,100,1],[0,100,1],[0,100,1]],
   /* 116 */ [[-150,150,10],[-150,150,10],[-150,150,10],[-150,150,10],[-150,150,10],[-150,150,10],[-150,150,10],[-150,150,10]],
   /* 117 PEQ-3 */ [[0,3,1],[0,1000,1],[20,18000,1],[-180,180,10],[0,1000,1],[20,18000,1],[-180,180,10],[0,1000,1],[20,18000,1],[-180,180,10]],
-  /* 118 EQ-5 */ Array.from({length: 6}, () => [-150,150,10]),
-  /* 119 EQ-7 */ Array.from({length: 8}, () => [-150,150,10]),
+  /* 118 EQ-5 */ [[0,1,1], ...Array.from({length: 6}, () => [-150,150,10])],
+  /* 119 EQ-7 */ [[0,1,1], ...Array.from({length: 8}, () => [-150,150,10])],
   /* 120 PEQ-1 */ [[0,1,1],[0,1000,1],[20,18000,1],[-180,180,10]],
   /* 121 PEQ-2 */ [[0,2,1],[0,1000,1],[20,18000,1],[-180,180,10],[0,1000,1],[20,18000,1],[-180,180,10]],
   /* 122 LHSHELF */ [[20,18000,1],[0,10,10],[-180,180,10],[20,18000,1],[0,10,10],[-180,180,10]],
@@ -177,8 +177,10 @@ export function storedParamCount(type) { return PARAMS[type]?.length || 0; }
  * effect `type` (0..73). Unknown types or parameter numbers (not in the firmware catalog) return the value rounded.
  */
 export function storedToHuman(type, paramIndex, value, eqControls = false) {
-  if (eqControls && type === 2)
-    return Math.max(-150, Math.min(150, roundHalfAway(paramIndex === 3 ? value * 10 : 200 * Math.log10(Math.max(value, 0.177827941)))));
+  if (eqControls && type === 2) {
+    if (paramIndex === 0) return value > 0.5 ? 1 : 0;
+    return Math.max(-150, Math.min(150, roundHalfAway(paramIndex === 1 ? value * 10 : 200 * Math.log10(Math.max(value, 0.177827941)))));
+  }
   if (eqControls && type === 37 && paramIndex >= 4)
     return Math.max(0, Math.min(4, roundHalfAway(value)));
   const c = PARAMS[type]?.[paramIndex];

@@ -587,7 +587,7 @@ static void settings_value(unsigned row,char out[24])
     unsigned band,field;
     if(global_eq_control(row,&band,&field)){
         const Parameter p=global_eq_parameter(band,field);
-        formatted(out,&p,global_eq_value(band,field));return;
+        eq_formatted(out,&p,global_eq_value(band,field));return;
     }
     if(row==SET_EQ_POWER || row==SET_EQ_SHELVES){
         const char *value=row==SET_EQ_POWER?(globals.eq_enabled?"ON":"OFF"):global_eq_shelves_names[global_eq_shelves()];
@@ -661,13 +661,16 @@ static const char *short_value(const char *v)
     static const char *const to[]={"BLOCK","ALL","1/8 DOT","PREV","RED","BLUE","WHITE","EFFECT"};
     unsigned i;for(i=0;i<sizeof from/sizeof from[0];++i)if(same(v,from[i]))return to[i];return v;
 }
-static void setting_line(unsigned n,const char *label,const char *value,unsigned selected_row,unsigned focus,unsigned arrow)
+static void setting_line(unsigned n,const char *label,const char *value,unsigned selected_row,unsigned focus,unsigned arrow,unsigned eq_value)
 {
     int y=18+(int)n*21,lw;char a[24],b[24];
     if(selected_row){rect(3,y-3,154,20,SELECTION);text_tag(4,y,">",FOCUS);}
     fit_tag(label,arrow?126:139,a);text_tag(16,y,a,INK);lw=(int)length(a)*11-1;
     if(arrow)text_tag(145,y,">",INK);
-    else if(value && value[0]){fit_tag(short_value(value),155-(16+lw+8),b);text_tag(155-((int)length(b)*11-1),y,b,focus?FOCUS:INK);}
+    else if(value && value[0]){
+        if(eq_value)text(155-(int)length(value)*6,y+3,value,focus?FOCUS:INK);
+        else {fit_tag(short_value(value),155-(16+lw+8),b);text_tag(155-((int)length(b)*11-1),y,b,focus?FOCUS:INK);}
+    }
 }
 /* The LIST cards' name (2026-12-05, design V2): the heavy font stretched, kx wide and ky tall a dot (each dot one
  * pixel more both ways), so a name fills its box; ky may be up to 2 more than kx. */
@@ -768,11 +771,12 @@ static void render_stage2b(const char *message)
         list_title(titles[settings_menu],message);
         for(i=first;i<count && i<first+3;++i){
             unsigned e=settings_at(settings_menu,i);
-            if(e>=SE_AUDIO){setting_line(i-first,menus[e-SE_AUDIO],0,i==settings_pos,0,1);continue;}
+            if(e>=SE_AUDIO){setting_line(i-first,menus[e-SE_AUDIO],0,i==settings_pos,0,1,0);continue;}
             settings_value(e,value);
             unsigned eq_band,field;
-            const char *label=global_eq_control(e,&eq_band,&field)?global_eq_names[field][eq_band]:shorts[e];
-            setting_line(i-first,label,value,i==settings_pos,i==settings_pos && view==SETTINGS_VALUE,0);
+            const unsigned eq_value=global_eq_control(e,&eq_band,&field);
+            const char *label=eq_value?global_eq_names[field][eq_band]:shorts[e];
+            setting_line(i-first,label,value,i==settings_pos,i==settings_pos && view==SETTINGS_VALUE,0,eq_value);
         }
     }else if(view==SETTINGS_CONFIRM){
         /* the question in the title (yellow), the answers as big rows */
@@ -978,6 +982,10 @@ static unsigned chain_shown(void)
 static Parameter editor_eq_parameter(const FrostControlEffect *e,unsigned ip)
 {
     Parameter p=e->p[ip];
+    const FrostGraphicView *g=eq_view_graphic(editor.types[selected]);
+    if(g && ip>=g->level)p.step=1;   /* on-device dB controls: one tenth per slow detent */
+    if(g && g->bass && ip>g->level)
+        p.name=eq_view_graphic_bands(g,selected)[ip-g->level-1u].label;
     const unsigned bands=frost_peq_count(editor.types[selected]);
     if(bands && ip%3u==1u){
         const unsigned shelves=(unsigned)editor_integer(&editor,selected,0u);
@@ -1154,10 +1162,16 @@ static void render(void)
             }else if(editor.types[selected]==FROST_NAM && ip==0u){   /* the amp model: its word, not a knob */
                 draw_dy=-8;icon_nam(cx,color);draw_dy=0;(void)pick_name(0u,(unsigned)(v<0?0:v),shown);menu_word(cx,66,shown,sel?color:INK,46);continue;
             }else {draw_dy=-6;knob_draw(cx,50,(unsigned)((long)(v-p->minimum)*1000L/(long)(p->maximum>p->minimum?p->maximum-p->minimum:1)),color,BG,22);draw_dy=0;}
-            formatted(shown,p,v);
-            {unsigned cap=ip==frost_ring_tail_time_p(editor.types[selected])?tail_cap_ms(selected):0u;   /* a tail delay past its room: "165MAX" */
-             if(cap && v>(int)cap){char *q=number(shown,cap);*q++='M';*q++='A';*q++='X';*q=0;}}
-            menu_word(cx,66,shown,wc,46);   /* its value (blue while it is being turned) */
+            if(frost_type_category(editor.types[selected])==FROST_CATEGORY_EQ){
+                eq_formatted(shown,p,v);
+                const int n=(int)length(shown),advance=n*6-1<=46?6:5;
+                text_advance(cx-((n-1)*advance+5)/2,66,shown,wc,advance);
+            }else{
+                formatted(shown,p,v);
+                const unsigned cap=ip==frost_ring_tail_time_p(editor.types[selected])?tail_cap_ms(selected):0u;
+                if(cap && v>(int)cap){char *q=number(shown,cap);*q++='M';*q++='A';*q++='X';*q=0;}
+                menu_word(cx,66,shown,wc,46);
+            }
             }
         }
         if(message){rect(0,0,160,12,BG);text(5,3,message,LIST_ALERT);}   /* an error: over the tops of the frames */
@@ -2154,6 +2168,21 @@ void fw_para_push(void)
     ++generation;
 }
 static uint32_t knob_ms;static int knob_dir,knob_run;   /* how fast PARA turns a value (acceleration) */
+/* Crossing 1 kHz consumes a detent at the boundary itself, even for a
+ * value set by a preset or the web editor between two knob steps. */
+static int64_t peq_frequency_turn(int hz,int detents)
+{
+    const int boundary=FROST_PEQ_COARSE_START_HZ;
+    if(hz<boundary && detents>0){
+        const int to_boundary=(boundary-hz+9)/10;
+        if(detents>=to_boundary)return boundary+((int64_t)detents-to_boundary)*100;
+    }else if(hz>boundary && detents<0){
+        const int to_boundary=(hz-boundary+99)/100;
+        if(detents<=-to_boundary)return boundary+((int64_t)detents+to_boundary)*10;
+    }
+    const int step=hz>boundary || (hz==boundary && detents>0)?100:10;
+    return hz+(int64_t)detents*step;
+}
 void fw_para_turn(int detents)
 {
     const FrostControlEffect *e=frost_control_find(editor.types[selected]);
@@ -2196,14 +2225,19 @@ void fw_para_turn(int detents)
             int64_t cur=editor_integer(&editor,selected,pk);
             if(peq_count)cur=frost_peq_control_value((unsigned)editor_integer(&editor,selected,0u),pk,(int)cur,peq_count);
             int64_t value=cur+(int64_t)detents*p->step;
-            /* turned fast (the third turn report or later, each under 90 ms after the one before, same way), a knob with at
-             * least 50 steps moves ten steps a detent, landing on round tens: 0 to 100 in about ten detents
-             * (2026-12-05). Slow turns still move one step. */
-            {uint32_t now=gp5_ms();int dir=detents>0?1:-1,k=detents>0?detents:-detents;
-             knob_run=now-knob_ms<90u && dir==knob_dir?knob_run+1:1;knob_ms=now;knob_dir=dir;
-             if(knob_run>=3 && (p->maximum-p->minimum)/p->step>=50){
-                 int64_t q=10*(int64_t)p->step,f=cur>=0?cur/q:-((-cur+q-1)/q);   /* f: cur rounded down to tens */
-                 value=dir>0?(f+k)*q:((f*q==cur?f:f+1)-k)*q;}}
+            if(peq_count && pk%3u==2u){
+                value=peq_frequency_turn((int)cur,detents);
+                knob_run=0;
+            }else{
+                /* On the third quick report in the same direction, a control with
+                 * at least 50 steps moves ten steps per detent and snaps to that grid. */
+                uint32_t now=gp5_ms();int dir=detents>0?1:-1,k=detents>0?detents:-detents;
+                knob_run=now-knob_ms<90u && dir==knob_dir?knob_run+1:1;knob_ms=now;knob_dir=dir;
+                if(knob_run>=3 && (p->maximum-p->minimum)/p->step>=50){
+                    int64_t q=10*(int64_t)p->step,f=cur>=0?cur/q:-((-cur+q-1)/q);
+                    value=dir>0?(f+k)*q:((f*q==cur?f:f+1)-k)*q;
+                }
+            }
             if(value<p->minimum)value=p->minimum;if(value>p->maximum)value=p->maximum;
             if(editor_queue_parameter(&editor,selected,pk,(int)value))changed=1;
         }else if(kind==ROW_TYPE){

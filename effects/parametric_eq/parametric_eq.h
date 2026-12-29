@@ -30,4 +30,8 @@ float frost_ge5_sample(FrostGraphicEq *s,float x,const float *p);
 void frost_ge5_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
 float frost_ge7_sample(FrostGraphicEq *s,float x,const float *p);
 void frost_ge7_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
+float frost_cali_eq_alias_sample(FrostGraphicEq *s,float x,const float *p);
+void frost_cali_eq_alias_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
+float frost_basseq_alias_sample(FrostGraphicEq *s,float x,const float *p);
+void frost_basseq_alias_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start);
 #endif

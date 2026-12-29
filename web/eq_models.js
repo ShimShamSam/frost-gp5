@@ -1,16 +1,29 @@
 // Each adapter preserves its effect's filter design and wire parameter layout.
-import { createParametricEqModel, prepareSection, sectionDb } from './parametric_eq.js?v=1.21.24';
+import { createParametricEqModel, prepareSection, sectionDb } from './parametric_eq.js?v=1.21.35';
 const FS = 48000;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const warp = hz => Math.tan(Math.PI * hz / FS);
+export const graphicInstrument = effect => effect.eq_instr;
+const graphicIndices = effect => effect.params.map((_, i) => i).filter(i => i !== effect.eq_level && i !== effect.eq_instr);
+export function graphicBandIndex(effect, index) {
+  return graphicIndices(effect).indexOf(index);
+}
+const graphicBands = (effect, values) => effect.eq_bass_bands && values[graphicInstrument(effect)] > 0.5 ? effect.eq_bass_bands : effect.eq_bands;
+export function graphicBandLabel(effect, values, band) {
+  const [hz] = graphicBands(effect, values)[band];
+  return hz >= 1000 ? `${hz / 1000}K` : String(hz);
+}
 function graphicModel(effect) {
-  const frequencies = effect.eq_bands.map(([hz]) => hz);
+  const {eq_bands: bands, eq_bass_bands: bassBands} = effect;
   const levelIndex = effect.eq_level ?? 0;
-  const indices = frequencies.map((_, i) => i < levelIndex ? i : i + 1);
+  const indices = graphicIndices(effect);
+  const instrument = graphicInstrument(effect);
   const levelDb = values => values[levelIndex] / effect.params[levelIndex].scale;
   return {
-    plotOffset: levelDb, responseRange: effect.eq_range,
-    fixedFrequencies: true, name: effect.name, defaults: effect.params.map(p => p.initial), count: frequencies.length,
+    plotOffset: levelDb, responseRange: effect.eq_range, bandResponses: true,
+    frequencyBounds: bassBands && [Math.min(bassBands[0][0], bands[0][0]), Math.max(bassBands.at(-1)[0], bands.at(-1)[0])],
+    topology: index => !!bassBands && index === instrument,
+    fixedFrequencies: true, name: effect.name, defaults: effect.params.map(p => p.initial), count: bands.length,
     help: 'Drag vertically: band gain · ↑ ↓: 0.5 dB · Shift: larger steps · Home: 0 dB · Frequencies and bandwidths are fixed.' + ' LEVEL shifts the whole response.',
     indices: band => [indices[band]],
     quantize(index, value) {
@@ -19,18 +32,27 @@ function graphicModel(effect) {
     },
     point(values, band) {
       const p = effect.params[indices[band]];
-      const shelf = effect.eq_bands[band][2] === 2;
-      return {hz: frequencies[band], gain: values[indices[band]] / p.scale, type: shelf ? 'High Shelf' : 'Fixed band',
+      const [hz, , shape] = graphicBands(effect, values)[band];
+      const shelf = shape === 2;
+      return {hz, gain: values[indices[band]] / p.scale, type: shelf ? 'High Shelf' : 'Fixed band',
         detail: shelf ? 'High Shelf' : undefined, min: p.min / p.scale, max: p.max / p.scale};
     },
     move(values, band, {gain, reset}) { return gain !== undefined || reset ? {[indices[band]]: reset ? 0 : gain * effect.params[indices[band]].scale} : {}; },
     prepare(values) {
-      const sections = effect.eq_bands.map(([hz, q, shape = 0], i) =>
-        prepareSection(shape, hz, q, values[indices[i]] / effect.params[indices[i]].scale));
+      const sections = graphicBands(effect, values).map(([hz, width, shape = 0], i) => {
+        const db = values[indices[i]] / effect.params[indices[i]].scale;
+        return prepareSection(shape, hz, width, db);
+      });
       const level = levelDb(values);
-      return frequency => {
+      return (frequency, bandDb) => {
         const warped = warp(frequency);
-        return sections.reduce((sum, section) => sum + sectionDb(section, warped), level);
+        let total = level;
+        for (let band = 0; band < sections.length; band++) {
+          const db = sectionDb(sections[band], warped);
+          if (bandDb) bandDb[band] = db;
+          total += db;
+        }
+        return total;
       };
     }
   };

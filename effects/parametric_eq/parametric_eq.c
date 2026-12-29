@@ -1,3 +1,4 @@
+#include "../../engine/graphic_eq.h"
 #include "parametric_eq.h"
 #include <string.h>
 #include "../common/frost_dsp.h"
@@ -72,42 +73,29 @@ FROST_PEQ_ENTRY(lh_shelf,2u,1u)
 
 void frost_graphic_eq_reset(FrostGraphicEq *s){memset(s,0,sizeof(*s));}
 
-/* Prewarped band centres and inverse Q for 48 kHz. */
-static const volatile float ge3_bands[][2] FROST_XRODATA={
-    {0.008181413404f,2.222222222f},
-    {0.06554346282f,2.222222222f},
-    {0.5773502692f,2.222222222f}
-};
-static const volatile float ge5_bands[][2] FROST_XRODATA={
-    {0.005236035606f,2.0f},
-    {0.01570925532f,2.0f},
-    {0.04912684977f,2.0f},
-    {0.1449930995f,2.0f},
-    {0.4610063144f,2.0f}
-};
-static const volatile float ge7_bands[][2] FROST_XRODATA={
-    {0.006545078152f,0.9702942557f},
-    {0.01309071708f,0.970383371f},
-    {0.02618592157f,0.9707399543f},
-    {0.05240777928f,0.9721682509f},
-    {0.1051042353f,0.9779130229f},
-    {0.2125565617f,1.001409041f},
-    {0.4452286853f,1.104478532f}
-};
+#define FROST_GRAPHIC_COEFFICIENT(hz,g,k,label) {g,k},
+#define FROST_GRAPHIC_TABLE(name,count,GTR,BASS) \
+static const volatile float name##_bands[2][count][2] FROST_XRODATA={ \
+    {GTR(FROST_GRAPHIC_COEFFICIENT)},{BASS(FROST_GRAPHIC_COEFFICIENT)}};
+FROST_GRAPHIC_TABLE(ge3,3,FROST_GE3_GTR,FROST_GE3_BASS)
+FROST_GRAPHIC_TABLE(ge5,5,FROST_GE5_GTR,FROST_GE5_BASS)
+FROST_GRAPHIC_TABLE(ge7,7,FROST_GE7_GTR,FROST_GE7_BASS)
+#undef FROST_GRAPHIC_TABLE
+#undef FROST_GRAPHIC_COEFFICIENT
 
 FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq)
 static void graphic_eq_block(FrostGraphicEq *s,const float *x,float *y,unsigned n,
                              const float *p,unsigned bands,const volatile float (*table)[2])
 {
     unsigned pos=0;
-    const float level=frost_db_to_gain(p[bands==3u?3u:0u]);
+    const float level=frost_db_to_gain(p[1]);
     while(pos<n){
         const unsigned phase=s->tick&63u;
         unsigned count=64u-phase;
         if(count>n-pos)count=n-pos;
         for(unsigned j=0;j<count;++j)y[pos+j]=x[pos+j];
         for(unsigned i=0;i<bands;++i){
-            const float gain=p[bands==3u?i:i+1u];
+            const float gain=p[i+2u];
             if(!phase && (!s->tick || s->gain[i]!=gain)){
                 s->gain[i]=gain;
                 const float db=bands==3u?frost_gain_to_db(frost_clampf(gain,0.177827941f,5.623413252f)):gain;
@@ -129,7 +117,7 @@ static void graphic_eq_block(FrostGraphicEq *s,const float *x,float *y,unsigned 
 #define FROST_GRAPHIC_ENTRY(name,count) \
 FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
 void frost_##name##_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start) \
-{(void)p_start;graphic_eq_block(state,x,y,n,p,count,name##_bands);} \
+{(void)p_start;graphic_eq_block(state,x,y,n,p,count,name##_bands[p[0]>0.5f]);} \
 FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
 float frost_##name##_sample(FrostGraphicEq *s,float x,const float *p) \
 {float y;frost_##name##_block(s,&x,&y,1u,p,0);return y;}
@@ -137,4 +125,17 @@ FROST_GRAPHIC_ENTRY(ge3,3u)
 FROST_GRAPHIC_ENTRY(ge5,5u)
 FROST_GRAPHIC_ENTRY(ge7,7u)
 #undef FROST_GRAPHIC_ENTRY
+
+/* The old IDs still accept their original parameter order over the wire. */
+#define FROST_GRAPHIC_ALIAS(name,target,type,count) \
+FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
+void frost_##name##_alias_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start) \
+{float mapped[count+(type==FROST_BASSEQ)];(void)p_start;frost_graphic_alias_values(type,mapped,p,count); \
+ frost_##target##_block(state,x,y,n,mapped,0);} \
+FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
+float frost_##name##_alias_sample(FrostGraphicEq *s,float x,const float *p) \
+{float y;frost_##name##_alias_block(s,&x,&y,1u,p,0);return y;}
+FROST_GRAPHIC_ALIAS(cali_eq,ge5,FROST_CALI_EQ,7u)
+FROST_GRAPHIC_ALIAS(basseq,ge7,FROST_BASSEQ,8u)
+#undef FROST_GRAPHIC_ALIAS
 #include "../../engine/overlay_far_off.h"

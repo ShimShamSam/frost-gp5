@@ -34,7 +34,8 @@ class CatalogSizesTest(unittest.TestCase):
         ids = enum_ids()
         self.modules = [ids[n] for n in re.findall(r'M\(\w+,(FROST_\w+),', block)]
         self.native_modules = self.modules
-        self.modules = [m for m in self.modules if str(m) in self.catalog]
+        # The frozen 44.1 kHz catalog still has the original standalone graphics.
+        self.modules = [m for m in self.modules if str(m) in self.catalog] + [ids["FROST_CALI_EQ"], ids["FROST_BASSEQ"]]
         self.eq_aliases = {ids["FROST_EQ"], *(ids["FROST_"+t] for t in ("GE5","GE7","PEQ1","PEQ2","LH_SHELF"))}
         self.eq_module = ids["FROST_PARAMETRIC_EQ"]
         self.amp_heads = range(ids['FROST_DELUXE'], ids['FROST_5150'] + 1)   # frost_ovl_type: clean ones DELUXE's module,
@@ -95,6 +96,7 @@ class NativeCatalogSizesTest(CatalogSizesTest):
         self.regular, self.catalog = self.catalog, catalog['effects']
         self.sizes = json.loads((ROOT / 'tools/overlay_bytes_48k.json').read_text(encoding='utf-8'))
         self.modules = self.native_modules
+        self.eq_aliases.update(int(t) for t, effect in self.catalog.items() if "alias" in effect)
 
     def test_native_catalog_keeps_the_legacy_ids(self):
         self.assertEqual(set(self.catalog) - set(self.regular), {str(t) for t in range(117,123)})

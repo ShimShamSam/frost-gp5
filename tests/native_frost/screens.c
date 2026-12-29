@@ -55,7 +55,7 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
  put(2,FROST_GATE);put(1,FROST_IR);check("NAM, IR and seven effects fit together",ge_type(1)==FROST_IR&&ge_type(2)==FROST_GATE&&ge_type(8)==FROST_RV6);snap("chain-ir");
  put(1,FROST_GATE);put(2,FROST_AUTOWAH);back();settle();snap("chain");
  {unsigned i,n=0,t[FROST_SLOT_COUNT];for(i=0;i<FROST_SLOT_COUNT;++i)n+=ge_type(i)!=FROST_EMPTY,t[i]=ge_type(i);printf("   chain NAM GATE ENVWAH COMP DRIVE TIMMY GAIN DELAY SPACE: %u blocks, estimate %u of 211000\n",n,frost_load_estimate(t));}
- {unsigned i,r=1;for(i=0;i<FROST_EFFECTS;++i){unsigned t[FROST_SLOT_COUNT],k,ok=0,fits;for(k=0;k<FROST_SLOT_COUNT;++k)t[k]=FROST_EMPTY;t[0]=i;fits=frost_load_fits(t);for(k=0;k<sizeof frost_picker_types;++k)ok|=frost_picker_types[k]==i;if(i==FROST_BOOST||i==FROST_LOWPASS)continue;   /* old presets' types: loaded as GAIN and HLPF */
+ {unsigned i,r=1;for(i=0;i<FROST_EFFECTS;++i){unsigned t[FROST_SLOT_COUNT],k,ok=0,fits;for(k=0;k<FROST_SLOT_COUNT;++k)t[k]=FROST_EMPTY;t[0]=i;fits=frost_load_fits(t);for(k=0;k<sizeof frost_picker_types;++k)ok|=frost_picker_types[k]==i;if(i==FROST_BOOST||i==FROST_LOWPASS||i==FROST_CALI_EQ||i==FROST_BASSEQ)continue;   /* old presets' types: loaded as GAIN and HLPF */
   if((fits!=0)!=(ok!=0)){printf("   type %u fits %u, in picker %u\n",i,fits,ok);r=0;}}check("the DSP takes exactly the effects in the picker",r);}
  {unsigned k,ty[FROST_SLOT_COUNT],o[FROST_SLOT_COUNT],r1,r2;static FrostChain ch;frost_chain_init(&ch);ch.started=1;for(k=0;k<FROST_SLOT_COUNT;++k){ty[k]=FROST_EMPTY;o[k]=k;}ty[0]=FROST_NAM;r1=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);frost_chain_init(&ch);ch.started=1;ty[1]=FROST_NAM;r2=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);ty[1]=ty[2]=FROST_IR;r2|=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);ty[2]=FROST_EMPTY;r1&=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);check("the DSP takes a NAM and an IR, refuses two of either",r1&&!r2);}
  /* every control of every offered effect, by knob, at both ends, down to the DSP */
@@ -72,16 +72,151 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
       if(end&&!(ty==FROST_REVERB&&q==1)&&frost_chain.slots[s].target[q]==0.0f&&lim!=0&&d->parameters[q].maximum!=0.0f){printf("   %s %s stays 0\n",e->name,e->p[q].name);wrong=1;}}
      }}if(ty==FROST_IR)put(1,FROST_EMPTY);}
   printf("   %u control ends turned\n",n);check("every control reaches the DSP at both ends",!wrong&&n>40);back();}
+ {static const unsigned types[]={FROST_EQ,FROST_GE5,FROST_GE7,FROST_GE9};
+  int correct=1;
+  for(unsigned i=0;i<4u;++i){
+      put(1,types[i]);
+      const FrostControlEffect *e=frost_control_find(types[i]);
+      const unsigned level=types[i]==FROST_GE9?0u:1u;
+      if(strcmp(e->p[level].name,"LEVEL") || (level && strcmp(e->p[0].name,"INSTR")))correct=0;
+      for(unsigned row=0;row<e->count;++row){
+          unsigned index=99;
+          if(row_kind(e,row,&index)!=ROW_PARAM || index!=row)correct=0;
+      }
+      const unsigned gain_rows[]={level,e->count-1u};
+      for(unsigned j=0;j<2u;++j){
+          const unsigned row=gain_rows[j];
+          (void)editor_queue_parameter(&editor,1,row,0);settle();
+          parameter=row;param_head=0;view=VALUE;now+=100u;
+          ge_turn(1);settle();
+          check("one slow graphic EQ detent raises level or gain by 0.1 dB",ge_value(1,row)==1);
+          now+=100u;ge_turn(-1);settle();
+          check("one reverse detent returns level or gain to 0 dB",ge_value(1,row)==0);
+      }
+  }
+  check("graphic EQ row order matches parameter indices",correct);}
  put(1,FROST_GE9);ge_press();settle();
  {const FrostControlEffect *e=frost_control_find(FROST_GE9);
-  for(unsigned r=0;r<row_total(e);++r){unsigned p=99;if(row_kind(e,r,&p)==ROW_PARAM && p==8){parameter=r;break;}}
-  param_head=0;view=VALUE;++generation;snap("eq-9-linear");
-  /* The 16 kHz band is 80% across the 50 Hz–20 kHz plot. */
-  check("EQ-9 marks its 16 kHz shelf on the linear axis",pixels[40*160+122]==INK);}
- {const int low=eq_view_x(6000.0f,20.0f,22000.0f)-eq_view_x(1000.0f,20.0f,22000.0f);
-  const int high=eq_view_x(18000.0f,20.0f,22000.0f)-eq_view_x(13000.0f,20.0f,22000.0f);
-  check("equal Hz intervals take equal space across the plot",
-        low>=32 && low<=33 && high>=32 && high<=33);}
+  for(unsigned r=0;r<row_total(e);++r){unsigned p=99;if(row_kind(e,r,&p)==ROW_PARAM && p==9){parameter=r;break;}}
+  param_head=0;view=VALUE;++generation;snap("eq-9-logarithmic");
+  /* 16 kHz is about 96% across log(50 Hz) to log(20 kHz), at x=146. */
+  check("EQ-9 marks its 16 kHz shelf on the logarithmic axis",pixels[40*160+146]==INK);
+  (void)editor_queue_parameter(&editor,1,7,120);settle();
+  (void)editor_queue_parameter(&editor,1,8,-120);settle();
+  snap("eq-9-band-fills");
+  const uint16_t boost=pixels[38*160+eq_view_x(4000.0f,50.0f,20000.0f)];
+  const uint16_t cut=pixels[42*160+eq_view_x(8000.0f,50.0f,20000.0f)];
+  check("the EQ-9 boost is pink and the cut green with preceding bands flat",
+        (boost>>11)*2u>((boost>>5)&63u) && (cut>>11)*2u<((cut>>5)&63u));
+  parameter=7;++generation;snap("eq-9-selected-band-fill");
+  const uint16_t selected_fill=pixels[38*160+eq_view_x(4000.0f,50.0f,20000.0f)];
+  check("selecting the boosted band brightens its fill", (selected_fill>>11)>(boost>>11)+8u);}
+ {const int low=eq_view_x(200.0f,20.0f,22000.0f)-eq_view_x(100.0f,20.0f,22000.0f);
+  const int high=eq_view_x(16000.0f,20.0f,22000.0f)-eq_view_x(8000.0f,20.0f,22000.0f);
+  float first,last;eq_view_graphic_limits(eq_view_graphic(FROST_GE7),&first,&last);
+  check("octaves have equal width across the EQ plot",low>=14 && low<=15 && high>=14 && high<=15);
+  check("EQ-7 uses the web bounds in both instrument modes",first==40.0f && last==8250.0f);}
+ {static const unsigned types[]={FROST_EQ,FROST_GE5,FROST_GE7,FROST_GE9};
+  const uint16_t curve=COLOR(211,235,245);
+  int fits=1;
+  for(unsigned i=0;i<4u;++i){
+      put(1,types[i]);
+      const FrostGraphicView *g=eq_view_graphic(types[i]);
+      for(unsigned mode=0;mode<(g->bass?2u:1u);++mode){
+          if(g->bass)(void)editor_queue_parameter(&editor,1,0,mode);
+          for(int gain=-150;gain<=150;gain+=300){
+              for(unsigned p=g->level;p<=g->level+g->count;++p)
+                  (void)editor_queue_parameter(&editor,1,p,gain);
+              settle();parameter=g->level;param_head=0;view=VALUE;++generation;(void)ge_paint();
+              if(g->bass && ge_value(1,0)!=(int)mode)fits=0;
+              for(unsigned p=g->level;p<=g->level+g->count;++p)
+                  if(ge_value(1,p)!=gain)fits=0;
+              int seen=0;
+              for(int y=EQ_VIEW_TOP;y<=EQ_VIEW_CENTRE+EQ_VIEW_HALF_HEIGHT;++y)
+                  for(int x=EQ_VIEW_LEFT;x<=EQ_VIEW_RIGHT;++x)if(pixels[y*160+x]==curve){
+                      seen=1;
+                      if(y<=EQ_VIEW_TOP+1 || y>=EQ_VIEW_CENTRE+EQ_VIEW_HALF_HEIGHT-1)fits=0;
+                  }
+              if(!seen)fits=0;
+          }
+      }
+  }
+  check("graphic EQ plots fit all cuts and boosts with Level at the same extreme",fits);}
+ {static const unsigned types[]={FROST_PEQ2,FROST_PARAMETRIC_EQ};
+  for(unsigned i=0;i<2u;++i){
+      const unsigned last=4u+3u*i;
+      put(1,types[i]);
+      (void)editor_queue_parameter(&editor,1,0,2);settle();
+      check("newly activated last shelf defaults to HIGH through the DSP",
+            ge_value(1,last)==1 && frost_chain.slots[1].target[last]==1.0f);
+      (void)editor_queue_parameter(&editor,1,last,0);settle();
+      (void)editor_queue_parameter(&editor,1,0,1);settle();
+      (void)editor_queue_parameter(&editor,1,0,2);settle();
+      check("an explicitly chosen LOW shelf survives reactivation",
+            ge_value(1,last)==0 && frost_chain.slots[1].target[last]==0.0f);
+  }}
+ {static const unsigned types[]={FROST_PEQ1,FROST_PEQ2,FROST_PARAMETRIC_EQ};
+  static const unsigned ranges[]={24,48,60};
+  static const unsigned boosted_rows[]={19,19,15};
+  int matches=1;
+  for(unsigned i=0;i<3u;++i){
+      put(1,types[i]);(void)editor_queue_parameter(&editor,1,0,0);settle();
+      for(unsigned b=0;b<=i;++b){
+          (void)editor_queue_parameter(&editor,1,3u*b+2u,1000);
+          (void)editor_queue_parameter(&editor,1,3u*b+3u,180);
+      }
+      settle();parameter=3;param_head=0;view=VALUE;++generation;
+      snap(i==0?"peq-1-boost":i==1?"peq-2-stacked-boost":"peq-3-stacked-boost");
+      /* 1 kHz lands at x=88 on a 20 Hz–22 kHz logarithmic plot. */
+      if(eq_view_peq_range(i+1u,18u)!=ranges[i] || pixels[boosted_rows[i]*160u+88u]!=INK)matches=0;
+      for(unsigned b=0;b<=i;++b)(void)editor_queue_parameter(&editor,1,3u*b+3u,-180);
+      settle();
+      if(pixels[(80u-boosted_rows[i])*160u+88u]!=INK)matches=0;
+  }
+  check("PEQ graph matches the web scale and fits stacked boosts and cuts",matches);}
+ {static const unsigned types[]={FROST_PEQ1,FROST_PEQ2,FROST_PARAMETRIC_EQ};
+  static const struct {int detents,frequency;} turns[]={
+      {1,990},{1,1000},{1,1100},{-1,1000},{-1,990},{3,1200},{-3,990},
+  };
+  static const struct {int frequency;const char *label;} readouts[]={
+      {990,"990 Hz"},{1000,"1.0 kHz"},{1250,"1.3 kHz"},
+  };
+  int stepping=1,labels=1;
+  for(unsigned i=0;i<3u;++i){
+      const unsigned freq=3u*i+2u;
+      put(1,types[i]);(void)editor_queue_parameter(&editor,1,freq,980);settle();
+      parameter=freq;param_head=0;view=VALUE;
+      for(unsigned j=0;j<sizeof turns/sizeof turns[0];++j){
+          ge_turn(turns[j].detents);settle();
+          if(ge_value(1,freq)!=turns[j].frequency)stepping=0;
+      }
+      for(unsigned j=0;j<sizeof readouts/sizeof readouts[0];++j){
+          (void)editor_queue_parameter(&editor,1,freq,readouts[j].frequency);settle();
+          ++generation;(void)ge_paint();
+          rect(96,0,64,10,BG);
+          text(156-(int)length(readouts[j].label)*6,3,readouts[j].label,INK);
+          for(unsigned row=0;row<10u;++row)
+              if(memcmp(framebuffer+160u*row+96u,pixels+160u*row+96u,64u*sizeof(uint16_t)))labels=0;
+      }
+  }
+  check("PEQ PARA steps 10 Hz below 1 kHz and 100 Hz above it",stepping);
+  check("PEQ graph shows Hz below 1 kHz and tenths of a kHz above",labels);}
+ {static const struct {unsigned type,param;int value;const char *label;} cases[]={
+      {FROST_EQ,2,120,"12.0 dB"},{FROST_GE5,1,100,"10.0 dB"},
+      {FROST_GE7,3,-120,"-12.0 dB"},{FROST_GE9,9,-150,"-15.0 dB"},
+      {FROST_HLPF,0,80,"80 Hz"},{FROST_HLPF,2,1200,"1.2 kHz"},
+      {FROST_HLPF,4,0,"12 dB"},{FROST_LH_SHELF,0,500,"500 Hz"},
+  };
+  char shown[24];int matches=1;
+  for(unsigned i=0;i<sizeof cases/sizeof cases[0];++i){
+      const FrostControlEffect *e=frost_control_find(cases[i].type);
+      eq_formatted(shown,&e->p[cases[i].param],cases[i].value);
+      if(strcmp(shown,cases[i].label))matches=0;
+  }
+  globals.eq[0].hz=1100;
+  settings_value(SET_EQ_F1,shown);
+  check("graphic, shelf, pass and Global EQ readouts use spaced SI units",
+        matches && !strcmp(shown,"1.1 kHz"));}
  check("no preset is listed yet",!store_preset(0)&&preset_step(255,1)==255);
  check("playing and editing write nothing to the flash",host_flash_ops==0&&!memcmp(before,host_files,sizeof before));
  printf("%s\n",bad?"FAILED":"PASSED");return bad;}

@@ -6,10 +6,10 @@ const catalog = JSON.parse(readFileSync(new URL('../../web/effects-48k.json', im
 const {effects} = catalog;
 const models = [2,31,118,117,119,120,121,122].map(id => eqModel(effects[id]));
 const eqCategory = catalog.categories.indexOf('EQ');
-assert.deepEqual(catalog.picker[eqCategory], [2,31,59,116,37,120,121,117,118,119,122]);
+assert.deepEqual(catalog.picker[eqCategory], [37,122,2,118,119,31,120,121,117]);
 for (const id of [59,109,116]) assert.ok(effects[id], `preserved upstream ID ${id}`);
 for (const [id, frequencies] of [[2,[125,1000,8000]], [118,[80,240,750,2200,6600]],
-  [119,[100,200,400,800,1600,3200,6400]]]) {
+  [119,[80,170,350,750,1500,3200,6600]]]) {
   const model = eqModel(effects[id]);
   assert.deepEqual(Array.from({length: model.count}, (_, band) => model.point(model.defaults, band).hz), frequencies);
 }
@@ -77,7 +77,7 @@ const first = selection.nodes[0], second = selection.nodes[1];
 first.node.listeners.pointerdown(event());
 first.node.listeners.pointerup(event());
 assert.equal(first.node.getAttribute('data-selected'), 'true');
-selection.update(selection.defaults.map((v, i) => i === 1 ? 50 : v));
+selection.update(selection.defaults.map((v, i) => i === models[1].indices(1)[0] ? 50 : v));
 assert.equal(first.node.getAttribute('data-selected'), 'true');
 second.node.listeners.click();
 assert.equal(first.node.getAttribute('data-selected'), undefined);
@@ -112,16 +112,16 @@ for (const model of models) {
 console.log('All EQ response models match their DSP designs; shared fixed-band edits, bounds, bypass and cleanup passed');
 
 // Controls have headroom and the graph retains the same limits at extremes.
-for (const [model, min, max] of [[models[0], -36, 36], [models[1], -48, 48], [models[2], -36, 36], [models[3], -21, 21], [models[4], -42, 42]]) {
+for (const [model, min, max] of [[models[0], -36, 36], [models[1], -48, 48], [models[2], -48, 48], [models[3], -60, 60], [models[4], -48, 48]]) {
   const graph = new EqView({model, change() {}});
   assert.equal(graph.axis.min, min);
   assert.equal(graph.axis.max, max);
-  assert.ok(graph.fill.getAttribute('d').endsWith(`,${graph.y(min)} Z`));
+  assert.equal(graph.bandCurves.length, model.count);
   graph.destroy();
 }
 const eq9Model = models[1];
 const shelf = [...eq9Model.defaults];
-shelf[8] = 120;
+shelf[eq9Model.indices(8)[0]] = 120;
 assert.equal(eq9Model.point(shelf, 8).type, 'High Shelf');
 assert.ok(Math.abs(eq9Model.prepare(shelf)(1000)) < .01);
 assert.ok(eq9Model.prepare(shelf)(22000) > 11.5);
@@ -132,6 +132,25 @@ scaled.update(eq9Model.defaults.map(() => -150));
 assert.equal(scaled.axis.min, -48, 'stacked cuts do not expand the axis');
 scaled.destroy();
 
+
+// Full boosts and cuts must fit, including Level and overlapping bands.
+for (const id of [2, 118, 119, 31]) {
+  const effect = effects[id], model = eqModel(effect);
+  const graph = new EqView({model, change() {}});
+  for (const mode of effect.eq_bass_bands ? [0, 1] : [0]) {
+    for (const gain of [-150, 150]) {
+      const values = model.defaults.map((_, i) => i === effect.eq_instr ? mode : gain);
+      graph.update(values);
+      const response = model.prepare(values);
+      for (let i = 0; i <= 2048; ++i) {
+        const db = response(graph.frequencyAt(i / 2048));
+        assert.ok(db >= graph.axis.min + 2.5 && db <= graph.axis.max - 2.5,
+          `${effect.short} mode ${mode} plots ${db.toFixed(2)} dB with headroom`);
+      }
+    }
+  }
+  graph.destroy();
+}
 
 // The controls still show their band gains, while the single response path
 // shows the sum of overlapping filters and applies LEVEL once.
@@ -158,7 +177,7 @@ for (const model of models) {
   assert.ok(graph.x(highest) < graph.width - 30, 'the highest control has room before the right edge');
   assert.equal(graph.responseGrid.at(-1).frequency, graph.frequencyMax);
   if (model.fixedFrequencies) {
-    const lowest = model.point(model.defaults, 0).hz;
+    const lowest = model.frequencyBounds?.[0] ?? model.point(model.defaults, 0).hz;
     assert.ok(graph.frequencyMin >= lowest * .79 && graph.frequencyMin < lowest);
     assert.ok(!graph.grid.children.some(node => node.textContent === '0 Hz'));
   } else {

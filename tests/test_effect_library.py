@@ -39,7 +39,7 @@ def corr(a,b):
     return num/den if den else 1.
 
 # PHASE90 TR2 MISTRESS M117 VB2 NS1X MULTIBAND AUTOWAH FOXX ROTARY RINGMOD HARMTREM SWELL
-BLOCK_REF_TYPES=(21,27,23,24,26,35,36,39,41,52,53,55,58,62,59,29,30,32,40,54,66)   # 29..66: 2026-12-24 block entries
+BLOCK_REF_TYPES=(21,27,23,24,26,35,36,39,41,52,53,55,58,62,29,30,32,40,54,66)   # 29..66: 2026-12-24 block entries
 
 class LibraryTests(unittest.TestCase):
     @classmethod
@@ -71,7 +71,7 @@ class LibraryTests(unittest.TestCase):
     # ---------------- registry/controls ----------------
     def test_registry_appends_ids_and_keeps_original_nine(self):
         c=self.c;self.assertEqual(c.lib_effect_count(),123)
-        self.assertEqual([c.lib_parameter_count(t) for t in range(9)],[2,1,4,3,3,3,4,3,4])   # GAIN: merged Gain/Boost now has GAIN dB + BRIGHT; CHORUS INSTR
+        self.assertEqual([c.lib_parameter_count(t) for t in range(9)],[2,1,5,3,3,3,4,3,4])   # GAIN: merged Gain/Boost now has GAIN dB + BRIGHT; CHORUS INSTR
         counts={TS:5,BD2:4,KLON:4,BB:5,OCD:5,DS1:3,RAT:5,DISTPLUS:3,   # drives +INSTR (BASS mode)
                 DD3:6,DM2:4,RV6:6,SPRING:5,   # beta.10: +TAIL on delays/reverbs; SPACE +PREDELAY, SPRING +DECAY
                 PH90:3,CE2:4,   # CE2 +MIX (2026-12-11), +INSTR; PH90 +INSTR
@@ -141,14 +141,14 @@ class LibraryTests(unittest.TestCase):
             f=self.c.lib_ge9_centre(band)
             for db in (12.,-12.,6.):
                 n=32768 if f<250 else 8192
-                y=self.render(GE9,sine(f,n,.1),{band:db})[n//2:]
+                y=self.render(GE9,sine(f,n,.1),{band+1:db})[n//2:]
                 measured=20*math.log10(tone_amp(y,f)/.1)
                 self.assertAlmostEqual(measured,db if band < 8 else db/2,delta=.25,msg=(band,db))
-        y=self.render(GE9,sine(1000,8192,.1),{9:-6.})[4096:]
+        y=self.render(GE9,sine(1000,8192,.1),{0:-6.})[4096:]
         self.assertAlmostEqual(20*math.log10(tone_amp(y,1000)/.1),-6.,delta=.05)
         x=sine(1000,8192,.1);flat=self.render(GE9,x)
         self.assertLess(max(abs(a-b) for a,b in zip(flat,x)),1e-6) # all bands at 0 dB: transparent
-        far=self.render(GE9,sine(6400,8192,.1),{0:15.})[4096:] # 100 Hz boost leaves 6.4 kHz alone
+        far=self.render(GE9,sine(6400,8192,.1),{1:15.})[4096:] # 62.5 Hz boost leaves 6.4 kHz alone
         self.assertAlmostEqual(20*math.log10(tone_amp(far,6400)/.1),0.,delta=.2)
     def test_dyna_comp_envelope_attack_release_and_sensitivity(self):
         burst=[(.5 if 4800<=i<28800 else .02)*math.sin(2*math.pi*440*i/FS) for i in range(48000)]
@@ -494,9 +494,9 @@ class LibraryEditorTests(unittest.TestCase):
                 for v in range(lo,hi+1,max(1,(hi-lo)//37)):
                     raw=c.ge_to_dsp(t,p,v);self.assertEqual(c.ge_from_dsp(t,p,raw),v,(t,p,v))
                 self.assertTrue(c.ge_human_hint(t,p),(t,p))
-        self.put(4,GE9);self.assertEqual(c.ge_human_text(4,0),b'0.0DB')
+        self.put(4,GE9);self.assertEqual(c.ge_human_text(4,0),b'0.0 dB')
         self.assertEqual(c.ge_queue(4,6,-75),1);self.settle()
-        self.assertEqual(c.ge_human_text(4,6),b'-7.5DB');self.assertEqual(c.ge_actual_value(4,6),-7.5)
+        self.assertEqual(c.ge_human_text(4,6),b'-7.5 dB');self.assertEqual(c.ge_actual_value(4,6),-7.5)
         self.put(5,RV6);self.assertEqual(c.ge_human_text(5,3),b'HALL')
         self.assertEqual(c.ge_queue(5,3,3),1);self.settle();self.assertEqual(c.ge_human_text(5,3),b'MOD')
         self.put(4,VB2);self.assertEqual(c.ge_human_text(4,2),b'500MS');self.assertEqual(c.ge_human_text(4,0),b'4.00HZ')

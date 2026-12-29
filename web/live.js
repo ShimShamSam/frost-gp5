@@ -2,22 +2,22 @@
 // 7E 20 save in slot_editor.h): the pedal's
 // editor does the work, so the pedal screen, SAVE and the DSP stay in sync.
 // effects.json is generated from the firmware catalog (tools/export_effects.py).
-import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, isCabKnob, namCells } from './gear.js?v=1.21.24';
-import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, leverPos, leverHtml, SCREEN_COLORS, hqFirst } from './color.js?v=1.21.24';
-import { keepName } from './i18n.js?v=1.21.24';
-import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.21.24';
-import { addCost, costList, costText, loadedCost, offDspText, pairOrder, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.21.24';
-import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.21.24';
-import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.21.24';
-import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.21.24';
-import { ICONS } from './color_icons.js?v=1.21.24';
-import { tempo as globalTempo } from './tempo.js?v=1.21.24';
-import { effectInfo, useNativeInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.21.24';
-import { showPhoneControls } from './phone_sections.js?v=1.21.24';
-import { valueBubble } from './value_bubble.js?v=1.21.24';
-import { EqView } from './eq_visualizer.js?v=1.21.24';
-import { eqModel } from './eq_models.js?v=1.21.24';
-import { peqParameter, peqValue } from './parametric_eq.js?v=1.21.24';
+import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, isCabKnob, namCells } from './gear.js?v=1.21.35';
+import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, leverPos, leverHtml, SCREEN_COLORS, hqFirst } from './color.js?v=1.21.35';
+import { keepName } from './i18n.js?v=1.21.35';
+import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.21.35';
+import { addCost, costList, costText, loadedCost, offDspText, pairOrder, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.21.35';
+import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.21.35';
+import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.21.35';
+import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.21.35';
+import { ICONS } from './color_icons.js?v=1.21.35';
+import { tempo as globalTempo } from './tempo.js?v=1.21.35';
+import { effectInfo, useNativeInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.21.35';
+import { showPhoneControls } from './phone_sections.js?v=1.21.35';
+import { valueBubble } from './value_bubble.js?v=1.21.35';
+import { EqView } from './eq_visualizer.js?v=1.21.35';
+import { eqModel, graphicBandIndex, graphicBandLabel, graphicInstrument } from './eq_models.js?v=1.21.35';
+import { newLastShelfShape, peqParameter, peqValue } from './parametric_eq.js?v=1.21.35';
 /** A phone-sized window (the layout of mobile.css). */
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
 const lowScreen = () => window.innerHeight <= 500 && window.innerWidth >= 560;   // a phone on its side, not an upright one shortened by its keyboard
@@ -685,7 +685,7 @@ export class LiveView extends EventTarget {
     if (cab) { const k = cells[0].k, top = PANEL.y + (PANEL.h - (k * 0.86 + 7 + PICK.gap + PICK.h)) / 2; PICK.y = top; for (const c of cells) c.y = top + PICK.h + PICK.gap; }
     lay.knobs.forEach((pi, j) => {
       const p = eff.params[pi], f = this.field(s, pi, p, values[pi] ?? p.initial, true), lab = f.querySelector?.('.knoblabel');
-      if (lab) lab.textContent = p.name.replace(/\s+/g, '').slice(0, cols > 2 ? 6 : 8);
+      if (lab && f.dataset.graphicBand === undefined) lab.textContent = p.name.replace(/\s+/g, '').slice(0, cols > 2 ? 6 : 8);
       if (isCabKnob(eff, pi)) f.classList.add('cabknob');
       place(f, cells[j].x, cells[j].y, cells[j].k);
     });
@@ -713,7 +713,7 @@ export class LiveView extends EventTarget {
     const place = (f, x, y, k) => { f.style.setProperty('--x', (x * u).toFixed(3)); f.style.setProperty('--y', (y * u).toFixed(3)); if (k) f.style.setProperty('--k', (k * u).toFixed(3)); const inp = f.querySelector?.('input,select'), sw = f.querySelector?.('.pswitch'); if (inp) inp.disabled = !editable; if (sw) sw.disabled = !editable; kit.append(f); };
     lay.knobs.forEach((pi, j) => {
       const p = eff.params[pi], c = F.knobs[j], f = this.field(s, pi, p.labels ? { ...p, knob: true } : p, values[pi] ?? p.initial, true), lab = f.querySelector?.('.knoblabel'), kn = f.querySelector?.('.knob');
-      if (lab) lab.textContent = knobLabel(p);
+      if (lab && f.dataset.graphicBand === undefined) lab.textContent = knobLabel(p);
       if (kn) kn.innerHTML = colorKnobHtml();
       if (c.up !== undefined) f.classList.add(c.up ? 'label-up' : 'label-down');
       if (isCabKnob(eff, pi)) f.classList.add('cabknob');
@@ -1290,6 +1290,13 @@ export class LiveView extends EventTarget {
       const inp = r?.querySelector?.(`[data-p="${p}"]`);
       const shown = inp?.closest?.('.peq-adaptive-field') && this.vals?.[s] ? peqValue(this.vals[s].values, p) : v;
       if (inp && Number(inp.value) !== shown) { inp.value = shown; inp.dispatchEvent(new Event('sync')); }
+      const d = this.vals?.[s], effect = catalog?.effects[d?.type];
+      if (effect?.eq_bass_bands && p === graphicInstrument(effect)) this.syncGraphicLabels(r, d);
+    }
+  }
+  syncGraphicLabels(root, d) {
+    if (catalog?.effects[d.type]?.eq_bass_bands) {
+      root?.querySelectorAll?.('[data-graphic-band]').forEach(field => field.syncBandLabel(d.values));
     }
   }
 
@@ -1873,14 +1880,19 @@ export class LiveView extends EventTarget {
    *  what refresh()/'sync' update; drag the track or the cap, scroll (one step), double-click for 0 dB. */
   sliderField(s, i, p, v) {
     const id = `m-${s}-${i}`, row = el('div', 'field sliderfield'), inp = el('input', 'knobinput'), out = el('output', 'eqvalue');
-    const track = el('div', 'eqtrack'), cap = el('div', 'eqcap'), label = el('label', 'eqlabel', eqLabel(p.name));
+    const track = el('div', 'eqtrack'), cap = el('div', 'eqcap'), label = el('label', 'eqlabel');
+    let name = p.name;
+    const updateLabel = () => {
+      label.title = name; label.textContent = eqLabel(name);
+      track.title = `${name}: drag up or down, or scroll. Double-click: 0 dB.`;
+    };
     inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step; inp.id = id; inp.value = v; inp.dataset.p = i;
-    label.htmlFor = id; out.htmlFor = id; label.title = p.name; track.title = `${p.name}: drag up or down, or scroll. Double-click: 0 dB.`;
+    label.htmlFor = id; out.htmlFor = id;
     const span = p.max - p.min || 1;
     const show = () => {
       const x = Number(inp.value), t = formatValue(p, x);
       track.style.setProperty('--pos', (1 - (x - p.min) / span).toFixed(4));
-      out.textContent = compactValue(p, x); inp.setAttribute('aria-valuetext', `${p.name} ${t}`); out.title = `${p.name}: ${t}`;
+      out.textContent = compactValue(p, x); inp.setAttribute('aria-valuetext', `${name} ${t}`); out.title = `${name}: ${t}`;
     };
     const set = x => {
       const st = Number(p.step) || 1, before = inp.value;
@@ -1888,6 +1900,16 @@ export class LiveView extends EventTarget {
       if (inp.value !== before) { show(); this.queue(s, i, Number(inp.value)); }
     };
     const at = e => { const r = track.getBoundingClientRect(); return p.max - Math.min(1, Math.max(0, (e.clientY - r.top) / (r.height || 1))) * span; };
+    const effect = catalog?.effects[this.chainState?.types?.[s]];
+    const band = effect?.eq_bass_bands ? graphicBandIndex(effect, i) : -1;
+    if (band >= 0) {
+      row.dataset.graphicBand = '';
+      row.syncBandLabel = values => {
+        name = graphicBandLabel(effect, values, band);
+        updateLabel(); show();
+      };
+      row.syncBandLabel(this.vals?.[s]?.values ?? []);
+    } else updateLabel();
     show(); inp.addEventListener('sync', show);
     inp.addEventListener('input', () => { show(); this.queue(s, i, Number(inp.value)); });
     let drag = false, bubble = null;
@@ -1963,13 +1985,27 @@ export class LiveView extends EventTarget {
     inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = exact ? 1 : p.step; inp.id = id; inp.value = v; inp.dataset.p = i;
     out.htmlFor = id;
     const knob = el('div', 'knob');
-    knob.innerHTML = workbench() ? workbenchKnobSvg() : knobSvg(); knob.title = `${p.name}: drag up or down, or scroll (Shift: fine). Double-click: default.`;
+    let name = p.name;
+    const hint = 'drag up or down, or scroll (Shift: fine). Double-click: default.';
+    knob.innerHTML = workbench() ? workbenchKnobSvg() : knobSvg(); knob.title = `${name}: ${hint}`;
+    const effect = catalog?.effects[this.chainState?.types?.[s]];
+    const band = effect?.eq_bass_bands ? graphicBandIndex(effect, i) : -1;
+    if (band >= 0) {
+      row.dataset.graphicBand = '';
+      row.syncBandLabel = values => {
+        name = graphicBandLabel(effect, values, band);
+        label.textContent = label.title = name;
+        knob.title = `${name}: ${hint}`;
+        if (mini) out.title = `${name}: ${out.textContent}`;
+      };
+      row.syncBandLabel(this.vals?.[s]?.values ?? []);
+    }
     const pointer = knob.querySelector?.('.knob-pointer');
     const span = p.max - p.min || 1;
     if (RING.tails[this.chainState?.types?.[s]] === i) inp.dataset.ringTime = '1';   // a tail delay's TIME: syncCaps redraws it
     const show = () => {
       const x = Number(inp.value), cap = this.timeCap?.(s, i, x), t = cap ? cap.text : formatValue(p, x), pct = (x - p.min) / span;
-      out.textContent = mini ? (cap ? cap.short : compactValue(p, x)) : t; if (mini) out.title = `${p.name}: ${t}`; inp.setAttribute('aria-valuetext', t);
+      out.textContent = mini ? (cap ? cap.short : compactValue(p, x)) : t; if (mini) out.title = `${name}: ${t}`; inp.setAttribute('aria-valuetext', t);
       out.classList?.toggle('capped', !!cap); if (cap) out.title = cap.why; else if (!mini) out.removeAttribute?.('title');
       knob.style.setProperty('--pct', pct.toFixed(4));
       pointer?.setAttribute('transform', `rotate(${(-135 + 270 * pct).toFixed(1)} 60 60)`);
@@ -2021,6 +2057,7 @@ export class LiveView extends EventTarget {
     this.paintStrip(d.enabled);
     (this.vals ??= {})[s] = d;
     this.syncEq(d);
+    this.syncGraphicLabels(this.inspector, d);
     if(hasCab(d.type)){const cab=await this.live.cab(s);if(cab && s===this.stripSlot() && !this.busy && document.activeElement!==this.inspector.querySelector('[data-cab]'))this.cabSync?.(cab);}
     d.values.forEach((v, p) => {
       if (this.eqPanel?.effect.peq_bands) v = peqValue(d.values, p);
@@ -2041,6 +2078,7 @@ export class LiveView extends EventTarget {
       const s = Number(b.dataset.slot), d = this.vals?.[s];
       if (!d || d.type !== c.types[s]) continue;
       this.paintSwitch(s, d.enabled); this.paintDsp(b, s);
+      this.syncGraphicLabels(b, d);
       d.values.forEach((v, p) => {
         const inp = b.querySelector(`[data-p="${p}"]`);
         if (inp && document.activeElement !== inp && Number(inp.value) !== v) { inp.value = v; inp.dispatchEvent(new Event('sync')); }
@@ -2068,6 +2106,15 @@ export class LiveView extends EventTarget {
     this.edits = (this.edits || 0) + 1;
     this.lastParamAt = Date.now();
     const d = this.vals?.[s];
+    const bands = catalog?.effects[d?.type]?.peq_bands;
+    const shape = record && p === 0 && bands ? newLastShelfShape(d.values, v, bands) : null;
+    if (shape !== null) {
+      this.record({kind: 'many', s, edits: [
+        {s, p: shape, from: d.values[shape], to: 1}, {s, p, from: d.values[p], to: v},
+      ]});
+      this.queue(s, shape, 1, false);
+      record = false;
+    }
     if (d) { const was = d.values[p]; if (record && was !== undefined && was !== v) this.record({ kind: 'param', s, p, from: was, to: v }); d.values[p] = v; }
     if (catalog?.effects[d?.type]?.loadBy?.param === p || catalog?.effects[d?.type]?.flat?.some(f => f[0] === p)) this.paintDsp(this.strip.querySelector?.(`[data-slot="${s}"]`), s);
     if (catalog?.effects[d?.type]?.room === 2) this.syncCaps();   // a ring owner's QUALITY or TAPE's moves a tail delay's cap

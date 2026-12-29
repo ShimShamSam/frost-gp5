@@ -228,10 +228,14 @@ a preset.
 The **EQ** category includes parametric, graphic, shelf and high/low-pass
 blocks. Where a response plot is available, drag a band to edit gain and
 frequency, scroll to adjust Q or slope, and use the arrow keys for small
-changes. Parametric EQ plots have enough dB range to show overlapping boosts
-and cuts at full gain. **Global EQ** in the sidebar edits the three-band output
-EQ stored on the pedal. Its power switch preserves the band settings so you
-can compare the sound with EQ off.
+changes. In parametric and graphic EQ plots, each band has a fill in the same
+colour as its control point. The fill fades away from that frequency. The
+bright line shows the combined response, including overlapping boosts and
+cuts. Click away from a node to clear its highlight. On graphic EQs, LEVEL
+shifts the whole plot. Graphic EQ controls start with INSTR when available, followed by LEVEL and the bands in ascending frequency. EQ-3, EQ-5, and EQ-7 update their knob frequency labels and plots
+when you switch between Guitar and Bass. **Global EQ** in the sidebar edits
+the three-band output EQ stored on the pedal. Its power switch
+preserves the band settings so you can compare the sound with EQ off.
 
 
 1. Select a block. In the default Frost skin, all of its controls appear in

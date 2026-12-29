@@ -56,7 +56,10 @@ export function wholeCatalog(catalog) {
 }
 /** What a pedal with the merged effects plays for a block of an earlier preset: { type, values }, floats as stored
  *  (firmware/controller/preset_store.h store_record_to_words does the same when it loads one). */
-export function playedBlock(type, v) {
+export function playedBlock(type, v, catalog) {
+  const alias = catalog?.effects[type]?.alias;
+  if (alias === 118) return { type: alias, values: [v[6] ?? 0, v[5] ?? 0, ...Array.from({length: 5}, (_, i) => v[i] ?? 0)] };
+  if (alias === 119) return { type: alias, values: [1, v[7] ?? 0, ...Array.from({length: 7}, (_, i) => v[i] ?? 0)] };
   if (type === 38) return { type: 37, values: [20, 0.71, v[0] ?? 8000, v[1] ?? 0.71, 0, v[2] ?? 0] };
   if (type === 37 && v.length <= 3) return { type, values: [v[0] ?? 80, v[1] ?? 0.71, 18000, 0.71, v[2] ?? 0, v[2] ?? 0] };
   if (type === 57) return { type: 0, values: [v[0] ?? 0, v[1] ?? 0] };
