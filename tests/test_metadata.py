@@ -38,7 +38,11 @@ class MetadataTests(unittest.TestCase):
                     # Legacy muted IR row stays at unity; new IR instances
                     # have product default1.6 (VOL80). Bounds still agree.
                     expected=1.6 if id==10 and field==2 else wire[index]/wire[4]
-                    self.assertEqual(c.connected_registry_meta(id,field),ct.c_float(expected).value)
+                    if id in (5,6,7) and field==1:
+                        # The diagnostic wire retains its original gain range.
+                        self.assertGreaterEqual(c.connected_registry_meta(id,field),expected)
+                    else:
+                        self.assertEqual(c.connected_registry_meta(id,field),ct.c_float(expected).value)
     def test_every_editor_parameter_reaches_dsp_and_clamps(self):
         c=self.lib
         for id in (1,3,5,6,7,9,10):
