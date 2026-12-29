@@ -1,8 +1,8 @@
 // The page follows the pedal: merged GAIN / HLPF, or the separate GAIN, BOOST, HPF and LPF of an earlier Frost (web/gain_filters.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { fitSwitch, isOld, oldPair, playedBlock, useOldPairs, wholeCatalog } from '../../web/gain_filters.js?v=1.21.35';
-import { storedValuesToHuman } from '../../web/stored_units.js?v=1.21.35';
+import { eqSuiteOf, fitSwitch, hasEqSuite, isOld, oldPair, playedBlock, useEqSuite, useOldPairs, wholeCatalog } from '../../web/gain_filters.js?v=1.21.23';
+import { storedValuesToHuman } from '../../web/stored_units.js?v=1.21.23';
 const read = async () => JSON.parse(await fs.readFile(new URL('../../web/effects.json', import.meta.url), 'utf8'));
 const cat = await read(), fresh = await read();
 
@@ -37,8 +37,24 @@ assert.equal(cat.effects[9].params.at(-1).name, 'INSTR'); assert.equal(fitSwitch
 wholeCatalog(cat); assert.deepEqual(cat, fresh); assert.equal(fitSwitch(cat, 9, 3), false); assert.equal(fitSwitch(cat, 1, 0), false);
 console.log('gain and filter variants ok');
 
-const graphicAliases = { effects: { 59: {alias: 118}, 116: {alias: 119} } };
+const graphicAliases = { effects: { 59: {alias: 118} } };
 assert.deepEqual(playedBlock(59, [1, 2, 3, 4, 5, -6, 1], graphicAliases), {type: 118, values: [1, -6, 1, 2, 3, 4, 5]});
-assert.deepEqual(playedBlock(116, [1, 2, 3, 4, 5, 6, 7, -8], graphicAliases), {type: 119, values: [1, -8, 1, 2, 3, 4, 5, 6, 7]});
 assert.deepEqual(playedBlock(59, [1], graphicAliases), {type: 118, values: [0, 0, 1, 0, 0, 0, 0]});
-assert.deepEqual(playedBlock(116, [1]), {type: 116, values: [1]});
+assert.deepEqual(playedBlock(116, [1, 2, 3, 4, 5, 6, 7, -8], graphicAliases), {type: 116, values: [1, 2, 3, 4, 5, 6, 7, -8]});
+
+// The equalizers of a 48 kHz pedal up to 0.5.1: its own names, ranges and list, and back for the next pedal
+const readNative = async () => JSON.parse(await fs.readFile(new URL('../../web/effects-48k.json', import.meta.url), 'utf8'));
+const eqs = await readNative(), eqsFresh = await readNative();
+assert.equal(eqSuiteOf(2, 3), false); assert.equal(eqSuiteOf(2, 5), true); assert.equal(eqSuiteOf(118, 7), true); assert.equal(eqSuiteOf(59, 7), null);
+assert.ok(hasEqSuite(eqs)); assert.ok(!hasEqSuite(cat)); assert.equal(useEqSuite(cat, false), false); assert.equal(useEqSuite(eqs, null), false);
+assert.deepEqual(playedBlock(2, [1, 1, 2], eqs), {type: 2, values: [1, 1, 2, 0, 0]});   // an old preset on the new firmware
+assert.equal(useEqSuite(eqs, false), true); assert.equal(useEqSuite(eqs, false), false); assert.ok(!hasEqSuite(eqs));
+assert.deepEqual([eqs.effects[2].short, eqs.effects[2].params.map(p => [p.name, p.min, p.max])], ['EQ', [['BASS', 0, 100], ['MID', 0, 100], ['TREBLE', 0, 100]]]);
+assert.deepEqual(eqs.effects[37].params.slice(4).map(p => [p.max, p.labels]), [[1, ['12 DB', '24 DB']], [1, ['12 DB', '24 DB']]]);
+const offered = eqs.picker.flat();
+for (const t of [117, 118, 119, 120, 121, 122]) assert.ok(!offered.includes(t), `${t} is not on that pedal`);
+for (const t of [2, 31, 37, 59, 116]) assert.equal(offered.filter(x => x === t).length, 1, `${t} offered once`);
+assert.deepEqual(playedBlock(59, [1, 2, 3, 4, 5, -6, 1], eqs), {type: 59, values: [1, 2, 3, 4, 5, -6, 1]});
+assert.deepEqual(playedBlock(2, [1, 1, 2], eqs), {type: 2, values: [1, 1, 2]});
+assert.deepEqual(storedValuesToHuman(2, [1, 0, 2], hasEqSuite(eqs)), [50, 0, 100]);
+useOldPairs(eqs, true); assert.equal(wholeCatalog(eqs), true); assert.deepEqual(eqs, eqsFresh);

@@ -115,24 +115,6 @@ def package(stage, out, channel, beta_number=1, notes=None):
     return manifest
 
 
-def refresh_latest(bundle, firmware, latest):
-    """Replace the local web and firmware copies together after packaging."""
-    with tempfile.TemporaryDirectory(prefix=f'.{latest.name}-', dir=latest.parent) as temporary:
-        staging = Path(temporary) / 'latest'
-        previous = Path(temporary) / 'previous'
-        staging.mkdir()
-        shutil.copytree(bundle / 'web', staging / 'web')
-        shutil.copy2(bundle / firmware, staging / 'Frost_GP5.bin')
-        if latest.exists():
-            latest.rename(previous)
-        try:
-            staging.rename(latest)
-        except OSError:
-            if previous.exists() and not latest.exists():
-                previous.rename(latest)
-            raise
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('channel', choices=('beta', 'release'))
@@ -181,10 +163,7 @@ def main(argv=None):
     linux_run(['python3', ROOT / 'tools/build_native_frost.py', '--work', build, '--toolchains', tools,
                '--platform', platform, '--media-platform', media, '--cab', cab,
                '--channel', args.channel, '--beta-number', str(args.beta_number)])
-    manifest = package(stage, out, args.channel, args.beta_number, args.notes)
-    latest = ROOT.with_name(f'{ROOT.name}-latest')
-    refresh_latest(out, manifest['firmware'], latest)
-    print(f'Latest website: {latest / "web"}\nLatest firmware: {latest / "Frost_GP5.bin"}')
+    package(stage, out, args.channel, args.beta_number, args.notes)
     print(f'Release files: {out}\nExternal build/audit stage: {stage}\nNo device was flashed and nothing was published.')
 
 

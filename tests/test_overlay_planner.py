@@ -205,7 +205,7 @@ class OverlayKeepTest(unittest.TestCase):
         word = lambda address: int.from_bytes(target.uc.mem_read(address, 4), "little")
         stride = next(size for size in range(4, 2048, 4)
                       if tuple(word(chain + size*i) for i in range(9)) == default_types)
-        route = [EQ_MODULE, *EQ_ALIASES, 255, 255]
+        route = ([EQ_MODULE, *EQ_ALIASES] + [255] * 9)[:9]
         for slot, kind in enumerate(route):
             target.uc.mem_write(chain + stride*slot, struct.pack("<I", kind))
         target.uc.mem_write(symbols["frost_ovl_defer"]["address"], bytes(4))

@@ -4,7 +4,7 @@
  * schemas retain their existing units. Knob numbers are not amplitude percent. */
 #define FROST_HUMAN_GAIN {{"GAIN","DB",-240,240,5,0,10,0},{"BRIGHT","",0,1,1,0,1,0}}
 #define FROST_HUMAN_GATE {{"THRESH","",0,100,1,50,1,0}}
-#define FROST_HUMAN_EQ {{"INSTR","",0,1,1,0,1,frost_labels_instr},{"LEVEL","DB",-150,150,5,0,10,0},{"125","DB",-150,150,5,0,10,0},{"1K","DB",-150,150,5,0,10,0},{"8K","DB",-150,150,5,0,10,0}}
+#define FROST_HUMAN_EQ {{"125","DB",-150,150,5,0,10,0},{"1K","DB",-150,150,5,0,10,0},{"8K","DB",-150,150,5,0,10,0},{"LEVEL","DB",-150,150,5,0,10,0},{"INSTR","",0,1,1,0,1,frost_labels_instr}}
 #define FROST_HUMAN_IR {{"VOL","",0,100,1,80,1,0},{"LOW CUT","HZ",0,400,10,0,1,0},{"HIGH CUT","HZ",1000,20000,250,20000,1,0}}
 #define FROST_HUMAN_OVERDRIVE {{"GAIN","",0,100,1,16,1,0},{"TONE","",0,100,1,50,1,0},{"VOL","",0,100,1,25,1,0}}
 #define FROST_HUMAN_DELAY {{"TIME","MS",1,459,5,250,1,0},{"REPEAT","",0,100,1,37,1,0},{"MIX","",0,100,1,30,1,0}}

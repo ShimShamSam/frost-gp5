@@ -232,10 +232,13 @@ changes. In parametric and graphic EQ plots, each band has a fill in the same
 colour as its control point. The fill fades away from that frequency. The
 bright line shows the combined response, including overlapping boosts and
 cuts. Click away from a node to clear its highlight. On graphic EQs, LEVEL
-shifts the whole plot. Graphic EQ controls start with INSTR when available, followed by LEVEL and the bands in ascending frequency. EQ-3, EQ-5, and EQ-7 update their knob frequency labels and plots
+shifts the whole plot. EQ-5 and EQ-7 list INSTR and LEVEL before the bands; EQ-3, EQ-9 and BASSEQ list the bands first. EQ-3, EQ-5, and EQ-7 update their knob frequency labels and plots
 when you switch between Guitar and Bass. **Global EQ** in the sidebar edits
 the three-band output EQ stored on the pedal. Its power switch
 preserves the band settings so you can compare the sound with EQ off.
+Global EQ takes DSP load only while it is on and a band has gain. When the
+chain leaves no room for it, the pedal shows DSP LIMIT and switches it off.
+With firmware 0.5.1 and earlier the editor shows that version's equalizers.
 
 
 1. Select a block. In the default Frost skin, all of its controls appear in
@@ -541,6 +544,20 @@ value, and these actions:
   keeping single sounds. The file also contains the AMP models (NAM) and
   cabinet IRs the preset plays, so it is complete on another pedal.
 - **Duplicate to…:** copy it to another slot (asks before replacing one).
+- **Copy effects…:** select one or more saved ordinary effect blocks, pick an
+  existing destination preset, and choose each destination block (the same
+  chain positions are reserved first, then empty blocks, then replacements).
+  Choose distinct destinations; the dialog keeps your choices if two effects
+  target the same block. Review the exact replacements before confirming.
+  Copies parameters, power/bypass and CTL settings; leaves the source and all
+  other destination blocks, order and name unchanged. The destination cannot
+  be the preset currently playing; load another first. Save unsaved source
+  edits first. NAM captures and cab blocks are excluded; use the full preset
+  tools for them. A preset that uses an incompatible record format should be
+  saved again with the current firmware. Incompatible chains are refused,
+  including a copy that would newly shorten a delay's actual playback time.
+  An existing, unchanged delay memory cap does not prevent other effects from
+  being copied. Apply or discard a pending preset reorder before copying.
 - **↑ / ↓:** swap it with the slot above or below.
 - The bin deletes it after confirmation.
 

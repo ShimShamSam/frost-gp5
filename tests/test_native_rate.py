@@ -15,7 +15,7 @@ WIDER=3.5      # for WIDE
 # changed against ringing (SPACE and SPRING, 2026-12-28).
 WIDE={b'SPACE',b'SPRING',b'SHIMMER',b'REVERSE',b'DUCKVERB'}
 # Their non-default responses were redesigned. The EQ suite tests their new responses.
-REDESIGNED={b'EQ-3',b'EQ-9',b'HLPF',b'CALIEQ',b'BASSEQ'}
+REDESIGNED={b'EQ-3',b'EQ-9',b'HLPF',b'CALIEQ'}
 
 class NativeRateTests(unittest.TestCase):
     def test_every_effect_keeps_its_level_and_tone(self):

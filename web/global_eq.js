@@ -1,6 +1,6 @@
-import { EqView } from './eq_visualizer.js?v=1.21.35';
-import { LiveView } from './live.js?v=1.21.35';
-import { createParametricEqModel } from './parametric_eq.js?v=1.21.35';
+import { EqView } from './eq_visualizer.js?v=1.21.23';
+import { LiveView } from './live.js?v=1.21.23';
+import { createParametricEqModel } from './parametric_eq.js?v=1.21.23';
 
 export const GLOBAL_EQ_COMMAND = 0x24;
 const SHELF_MASKS = [0, 1, 5, 7];
@@ -132,9 +132,14 @@ export class GlobalEqView {
       if (failed || (!edits.length && !this.controlDrag)) reply = await session.device.ask([0x7e, GLOBAL_EQ_COMMAND]);
       if (session !== this.session) return;
       const state = parseGlobalEq(reply);
+      if (state?.enabled) this.wasOn = true;
+      const noRoom = this.wasOn && state && !state.enabled && !session.pending.size && this.state?.enabled;   // the pedal switched it off itself
+      if (state && !state.enabled) this.wasOn = false;
       if (!session.pending.size && !this.controlDrag && state) {
         this.apply(state);
-        this.announce(failed ? 'The pedal did not confirm a Global EQ change.' : '');
+        if (failed) this.announce('The pedal did not confirm a Global EQ change.');
+        else if (noRoom) this.announce('Global EQ was switched off on the pedal. If the pedal showed DSP LIMIT, this chain leaves no room for it.');
+        else if (state.enabled || !this.status.textContent.startsWith('Global EQ was')) this.announce('');
       } else if (!this.state || failed) {
         this.announce(this.state ? 'The pedal did not confirm a Global EQ change.' : 'Global EQ requires newer Frost firmware.');
       }

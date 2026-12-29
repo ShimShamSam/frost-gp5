@@ -29,12 +29,12 @@ class LibraryPresetTests(unittest.TestCase):
         legacy_eq=data(['eq']+['empty']*5,version=1)
         legacy_eq['slots'][0]['parameters']={'HIGH':1.5}
         w=snapshot_words(validate(legacy_eq,self.folder))
-        self.assertEqual((len(w),w[0],w[WORDS+1]),(MAX_WORDS,6,bits(1.5)))
+        self.assertEqual((len(w),w[0],w[L.PW_PARAMS+2]),(MAX_WORDS,6,bits(1.5)))
         d=data(['ge9','rv6','ts','dd3','vb2','empty']);d['slots'][0]['parameters']={'8K':-7.5,'LEVEL':2.}
         d['slots'][1]['parameters']={'MODE':3.};d['slots'][3]['parameters']={'FOOT':1.}
         p=validate(d,self.folder);w=snapshot_words(p);self.assertEqual((len(w),w[0]),(MAX_WORDS,6))
         f=lambda v:struct.unpack('<I',struct.pack('<f',v))[0]
-        self.assertEqual(w[WORDS+5],f(-7.5));self.assertEqual(w[L.PW_PARAMS],f(2.)) # EQ-9 8K and LEVEL
+        self.assertEqual(w[WORDS+4],f(-7.5));self.assertEqual(w[WORDS+6],f(2.)) # EQ-9 parameters 8 and 10
         self.assertEqual(w[L.PW_PARAMS+3*1],f(25.)) # RV-6 MIX default in the v1 region
         # Explicit older preset values remain valid despite subtler defaults.
         d['slots'][1]['parameters']={'MIX':35.,'TIME':50.,'MODE':3.}

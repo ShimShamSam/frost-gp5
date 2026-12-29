@@ -47,15 +47,15 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
   (void)editor_queue_enable(&editor,1,0);settle();put(1,FROST_REVERB);check("the same effect picked again stays off",ge_type(1)==FROST_REVERB&&!editor.enabled[1]);}
  {unsigned n=0,i;for(i=0;i<FROST_CATEGORIES;++i)n+=picker_count(i);sprintf((char[80]){0},"%u",n);slot(1);ge_press();settle();ge_press();settle();view=TYPE_CATEGORY;pick_category=0;snap("categories");
   int empty=0;for(i=0;i<30;++i){ge_turn(i&1?1:3);if(pick_category<FROST_CATEGORIES&&!picker_count(pick_category))empty=1;if(ge_paint())empty=1;}for(i=0;i<20;++i){ge_turn(-1);if(pick_category<FROST_CATEGORIES&&!picker_count(pick_category))empty=1;}check("empty categories are skipped both ways",!empty);}
- put(1,FROST_GATE);put(2,FROST_AUTOWAH);put(3,FROST_DYNACOMP);put(4,FROST_TS);put(5,FROST_TIMMY);put(6,FROST_GAIN);put(7,FROST_DELAY);
+ put(1,FROST_GATE);put(2,FROST_AUTOWAH);put(3,FROST_DYNACOMP);put(4,FROST_TS);put(5,FROST_TIMMY);put(6,FROST_CHORUS);put(7,FROST_DELAY);
  put(8,FROST_REVERB);check("the heavier reverb as the ninth block is refused with a reason",ge_type(8)!=FROST_REVERB&&popup_kind==2);snap("limit");now+=5000;settle();
  put(8,FROST_RV6);check("NAM and eight effects fit together",ge_type(7)==FROST_DELAY&&ge_type(8)==FROST_RV6);
- /* This fixture leaves less headroom than the 2,800-cycle difference between GATE and IR. */
+ /* the estimate counts the link in both blocks, so that heaviest chain is 1,800 cycles over with an IR in GATE's place */
  put(1,FROST_IR);check("an IR in GATE's place there is refused with a reason",ge_type(1)!=FROST_IR&&popup_kind==2);now+=5000;settle();
  put(2,FROST_GATE);put(1,FROST_IR);check("NAM, IR and seven effects fit together",ge_type(1)==FROST_IR&&ge_type(2)==FROST_GATE&&ge_type(8)==FROST_RV6);snap("chain-ir");
  put(1,FROST_GATE);put(2,FROST_AUTOWAH);back();settle();snap("chain");
- {unsigned i,n=0,t[FROST_SLOT_COUNT];for(i=0;i<FROST_SLOT_COUNT;++i)n+=ge_type(i)!=FROST_EMPTY,t[i]=ge_type(i);printf("   chain NAM GATE ENVWAH COMP DRIVE TIMMY GAIN DELAY SPACE: %u blocks, estimate %u of 211000\n",n,frost_load_estimate(t));}
- {unsigned i,r=1;for(i=0;i<FROST_EFFECTS;++i){unsigned t[FROST_SLOT_COUNT],k,ok=0,fits;for(k=0;k<FROST_SLOT_COUNT;++k)t[k]=FROST_EMPTY;t[0]=i;fits=frost_load_fits(t);for(k=0;k<sizeof frost_picker_types;++k)ok|=frost_picker_types[k]==i;if(i==FROST_BOOST||i==FROST_LOWPASS||i==FROST_CALI_EQ||i==FROST_BASSEQ)continue;   /* old presets' types: loaded as GAIN and HLPF */
+ {unsigned i,n=0,t[FROST_SLOT_COUNT];for(i=0;i<FROST_SLOT_COUNT;++i)n+=ge_type(i)!=FROST_EMPTY,t[i]=ge_type(i);printf("   chain NAM GATE ENVWAH COMP DRIVE TIMMY CHORUS DELAY REVERB: %u blocks, estimate %u of 211000\n",n,frost_load_estimate(t));}
+ {unsigned i,r=1;for(i=0;i<FROST_EFFECTS;++i){unsigned t[FROST_SLOT_COUNT],k,ok=0,fits;for(k=0;k<FROST_SLOT_COUNT;++k)t[k]=FROST_EMPTY;t[0]=i;fits=frost_load_fits(t);for(k=0;k<sizeof frost_picker_types;++k)ok|=frost_picker_types[k]==i;if(i==FROST_BOOST||i==FROST_LOWPASS||i==FROST_CALI_EQ)continue;   /* old presets' types: loaded as GAIN, HLPF and EQ-5 */
   if((fits!=0)!=(ok!=0)){printf("   type %u fits %u, in picker %u\n",i,fits,ok);r=0;}}check("the DSP takes exactly the effects in the picker",r);}
  {unsigned k,ty[FROST_SLOT_COUNT],o[FROST_SLOT_COUNT],r1,r2;static FrostChain ch;frost_chain_init(&ch);ch.started=1;for(k=0;k<FROST_SLOT_COUNT;++k){ty[k]=FROST_EMPTY;o[k]=k;}ty[0]=FROST_NAM;r1=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);frost_chain_init(&ch);ch.started=1;ty[1]=FROST_NAM;r2=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);ty[1]=ty[2]=FROST_IR;r2|=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);ty[2]=FROST_EMPTY;r1&=(unsigned)frost_chain_request_route_large(&ch,ty,o,FROST_SLOT_COUNT);check("the DSP takes a NAM and an IR, refuses two of either",r1&&!r2);}
  /* every control of every offered effect, by knob, at both ends, down to the DSP */
@@ -72,18 +72,18 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
       if(end&&!(ty==FROST_REVERB&&q==1)&&frost_chain.slots[s].target[q]==0.0f&&lim!=0&&d->parameters[q].maximum!=0.0f){printf("   %s %s stays 0\n",e->name,e->p[q].name);wrong=1;}}
      }}if(ty==FROST_IR)put(1,FROST_EMPTY);}
   printf("   %u control ends turned\n",n);check("every control reaches the DSP at both ends",!wrong&&n>40);back();}
- {static const unsigned types[]={FROST_EQ,FROST_GE5,FROST_GE7,FROST_GE9};
+ {static const unsigned types[]={FROST_EQ,FROST_GE5,FROST_GE7,FROST_GE9,FROST_BASSEQ};
   int correct=1;
-  for(unsigned i=0;i<4u;++i){
+  for(unsigned i=0;i<5u;++i){
       put(1,types[i]);
       const FrostControlEffect *e=frost_control_find(types[i]);
-      const unsigned level=types[i]==FROST_GE9?0u:1u;
-      if(strcmp(e->p[level].name,"LEVEL") || (level && strcmp(e->p[0].name,"INSTR")))correct=0;
+      const FrostGraphicView *g=eq_view_graphic(types[i]);const unsigned level=g->level;
+      if(strcmp(e->p[level].name,"LEVEL") || (g->bass && strcmp(e->p[g->instr].name,"INSTR")))correct=0;
       for(unsigned row=0;row<e->count;++row){
           unsigned index=99;
           if(row_kind(e,row,&index)!=ROW_PARAM || index!=row)correct=0;
       }
-      const unsigned gain_rows[]={level,e->count-1u};
+      const unsigned gain_rows[]={level,g->first+g->count-1u};
       for(unsigned j=0;j<2u;++j){
           const unsigned row=gain_rows[j];
           (void)editor_queue_parameter(&editor,1,row,0);settle();
@@ -97,21 +97,21 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
   check("graphic EQ row order matches parameter indices",correct);}
  put(1,FROST_GE9);ge_press();settle();
  {const FrostControlEffect *e=frost_control_find(FROST_GE9);
-  for(unsigned r=0;r<row_total(e);++r){unsigned p=99;if(row_kind(e,r,&p)==ROW_PARAM && p==9){parameter=r;break;}}
+  for(unsigned r=0;r<row_total(e);++r){unsigned p=99;if(row_kind(e,r,&p)==ROW_PARAM && p==8){parameter=r;break;}}
   param_head=0;view=VALUE;++generation;snap("eq-9-logarithmic");
   /* 16 kHz is about 96% across log(50 Hz) to log(20 kHz), at x=146. */
   check("EQ-9 marks its 16 kHz shelf on the logarithmic axis",pixels[40*160+146]==INK);
-  (void)editor_queue_parameter(&editor,1,7,120);settle();
-  (void)editor_queue_parameter(&editor,1,8,-120);settle();
+  (void)editor_queue_parameter(&editor,1,6,120);settle();
+  (void)editor_queue_parameter(&editor,1,7,-120);settle();
   snap("eq-9-band-fills");
   const uint16_t boost=pixels[38*160+eq_view_x(4000.0f,50.0f,20000.0f)];
   const uint16_t cut=pixels[42*160+eq_view_x(8000.0f,50.0f,20000.0f)];
   check("the EQ-9 boost is pink and the cut green with preceding bands flat",
         (boost>>11)*2u>((boost>>5)&63u) && (cut>>11)*2u<((cut>>5)&63u));
-  parameter=7;++generation;snap("eq-9-selected-band-fill");
+  parameter=6;++generation;snap("eq-9-selected-band-fill");
   const uint16_t selected_fill=pixels[38*160+eq_view_x(4000.0f,50.0f,20000.0f)];
   check("selecting the boosted band brightens its fill", (selected_fill>>11)>(boost>>11)+8u);
-  (void)editor_queue_parameter(&editor,1,0,120);settle();
+  (void)editor_queue_parameter(&editor,1,9,120);settle();
   check("the graphic EQ node shows the band's gain plus Level",
         pixels[26*160+eq_view_x(4000.0f,50.0f,20000.0f)]==INK);}
  {const int low=eq_view_x(200.0f,20.0f,22000.0f)-eq_view_x(100.0f,20.0f,22000.0f);
@@ -119,20 +119,20 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
   float first,last;eq_view_graphic_limits(eq_view_graphic(FROST_GE7),&first,&last);
   check("octaves have equal width across the EQ plot",low>=14 && low<=15 && high>=14 && high<=15);
   check("EQ-7 uses the web bounds in both instrument modes",first==40.0f && last==8250.0f);}
- {static const unsigned types[]={FROST_EQ,FROST_GE5,FROST_GE7,FROST_GE9};
+ {static const unsigned types[]={FROST_EQ,FROST_GE5,FROST_GE7,FROST_GE9,FROST_BASSEQ};
   const uint16_t curve=COLOR(211,235,245);
   int fits=1;
-  for(unsigned i=0;i<4u;++i){
+  for(unsigned i=0;i<5u;++i){
       put(1,types[i]);
       const FrostGraphicView *g=eq_view_graphic(types[i]);
       for(unsigned mode=0;mode<(g->bass?2u:1u);++mode){
-          if(g->bass)(void)editor_queue_parameter(&editor,1,0,mode);
+          if(g->bass)(void)editor_queue_parameter(&editor,1,g->instr,mode);
           for(int gain=-150;gain<=150;gain+=300){
-              for(unsigned p=g->level;p<=g->level+g->count;++p)
+              for(unsigned p=0;p<g->count+(g->bass?2u:1u);++p)if(!g->bass || p!=g->instr)
                   (void)editor_queue_parameter(&editor,1,p,gain);
               settle();parameter=g->level;param_head=0;view=VALUE;++generation;(void)ge_paint();
-              if(g->bass && ge_value(1,0)!=(int)mode)fits=0;
-              for(unsigned p=g->level;p<=g->level+g->count;++p)
+              if(g->bass && ge_value(1,g->instr)!=(int)mode)fits=0;
+              for(unsigned p=0;p<g->count+(g->bass?2u:1u);++p)if(!g->bass || p!=g->instr)
                   if(ge_value(1,p)!=gain)fits=0;
               int seen=0;
               for(int y=EQ_VIEW_TOP;y<=EQ_VIEW_CENTRE+EQ_VIEW_HALF_HEIGHT;++y)
@@ -228,4 +228,15 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
         matches && !strcmp(shown,"1.1 kHz"));}
  check("no preset is listed yet",!store_preset(0)&&preset_step(255,1)==255);
  check("playing and editing write nothing to the flash",host_flash_ops==0&&!memcmp(before,host_files,sizeof before));
+ /* GLOBAL EQ takes DSP load only while it does something, and never the room of a chain that is already there. */
+ ge_init();host_load_budget=211000u;settle();settle();
+ put(1,FROST_GATE);put(2,FROST_AUTOWAH);put(3,FROST_DYNACOMP);put(4,FROST_TS);put(5,FROST_TIMMY);put(6,FROST_CHORUS);put(7,FROST_DELAY);put(8,FROST_RV6);
+ check("the nine-block chain is there with GLOBAL EQ off",ge_type(8)==FROST_RV6);now+=5000;settle();
+ globals.eq_enabled=1;settle();settle();check("GLOBAL EQ on with flat bands costs nothing",globals.eq_enabled && popup_kind!=6);
+ globals.eq[0].gain_ddb=60;for(unsigned i=0;i<40u && globals.eq_enabled;++i){now+=20;settle();}
+ check("without room it is switched off with a reason, its bands kept",!globals.eq_enabled && globals.eq[0].gain_ddb==60 && popup_kind==6 && !ge_dsp_eq(0));snap("global-eq-limit");
+ check("  the chain stays",ge_type(8)==FROST_RV6 && ge_type(7)==FROST_DELAY);now+=5000;settle();
+ put(8,FROST_EMPTY);globals.eq_enabled=1;now+=5000;settle();settle();check("with room it plays",globals.eq_enabled && ge_dsp_eq(0)==6);
+ put(8,FROST_RV6);check("  and then counts against a new block",ge_type(8)!=FROST_RV6 && popup_kind==2);now+=5000;settle();
+ globals.eq_enabled=0;now+=5000;settle();settle();put(8,FROST_RV6);check("  until it is off again",ge_type(8)==FROST_RV6 && !ge_dsp_eq(0));
  printf("%s\n",bad?"FAILED":"PASSED");return bad;}

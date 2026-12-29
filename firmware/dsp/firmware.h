@@ -64,6 +64,10 @@ __attribute__((pure)) int frost_ovl_fits_cached(const unsigned *types);
 #include "firmware/protocol/tuner_wire.h"
 #include "effects/common/frost_dsp.h"
 unsigned frost_tuner_route(float *wet);
+#ifdef FROST_LOAD_ADMIT
+static unsigned frost_global_eq_admit(unsigned on);
+#define FROST_GLOBAL_EQ_ADMIT(on) frost_global_eq_admit(on)
+#endif
 #include "global_eq.h"
 #include "effects/tuner/tuner.c"
 /* Stage 2c tuner: active = output muted, chain skipped, delay line borrowed. */
@@ -94,6 +98,9 @@ FROST_NOINLINE void frost_tuner_run(const float *dry,float *wet)
 static FrostChain frost_chain FROST_LARGE_WORKSPACE;
 #else
 static FrostChain frost_chain;
+#endif
+#ifdef FROST_LOAD_ADMIT
+static unsigned frost_global_eq_admit(unsigned on){return frost_slots_global_eq(&frost_chain,on);}
 #endif
 #include "ir_files.h"
 #if defined(__arm__) && defined(GP5_FIRMWARE)

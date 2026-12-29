@@ -206,7 +206,8 @@ static void eq_view_draw(const FrostEqViewBand *bands,unsigned count,float level
 }
 
 typedef struct {float hz,k;unsigned shape;const char *label;} FrostGraphicViewBand;
-typedef struct {unsigned type,level,count,range;const FrostGraphicViewBand *guitar,*bass;} FrostGraphicView;
+/* first: the control of the first band; level and instr: those of LEVEL and INSTR. */
+typedef struct {unsigned type,first,level,instr,count,range;const FrostGraphicViewBand *guitar,*bass;} FrostGraphicView;
 #define FROST_GRAPHIC_VIEW_BAND(hz,g,k,label) {hz,k,0u,label},
 #define FROST_GRAPHIC_VIEW_BANDS(n,GTR,BASS) \
 static const FrostGraphicViewBand eq_view_ge##n##_guitar[]={GTR(FROST_GRAPHIC_VIEW_BAND)}; \
@@ -224,18 +225,24 @@ static const FrostGraphicView *eq_view_graphic(unsigned type)
         {500.0f,0.971007521f,0,0},{1000.0f,0.973241539f,0,0},{2000.0f,0.982255052f,0,0},
         {4000.0f,1.019593003f,0,0},{8000.0f,1.192841889f,0,0},{16000.0f,1.414213562f,2,0}
     };
+    static const FrostGraphicViewBand basseq[]={
+#define FROST_BASSEQ_VIEW_BAND(hz,g,k,label) {hz,k,3u,0},   /* 3: a bell whose poles stay the same at every gain */
+        FROST_GE7_BASSEQ(FROST_BASSEQ_VIEW_BAND)
+#undef FROST_BASSEQ_VIEW_BAND
+    };
     static const FrostGraphicView graphics[]={
-        {FROST_EQ,1,3,36,eq_view_ge3_guitar,eq_view_ge3_bass},
-        {FROST_GE5,1,5,FROST_GE5_RESPONSE_RANGE,eq_view_ge5_guitar,eq_view_ge5_bass},
-        {FROST_GE7,1,7,FROST_GE7_RESPONSE_RANGE,eq_view_ge7_guitar,eq_view_ge7_bass},
-        {FROST_GE9,0,9,48,ge9,0},
+        {FROST_EQ,0,3,4,3,36,eq_view_ge3_guitar,eq_view_ge3_bass},
+        {FROST_GE5,2,1,0,5,FROST_GE5_RESPONSE_RANGE,eq_view_ge5_guitar,eq_view_ge5_bass},
+        {FROST_GE7,2,1,0,7,FROST_GE7_RESPONSE_RANGE,eq_view_ge7_guitar,eq_view_ge7_bass},
+        {FROST_GE9,0,9,0,9,48,ge9,0},
+        {FROST_BASSEQ,0,7,0,7,60,basseq,0}   /* its close mids add up to 55 dB with LEVEL */,
     };
     for(unsigned j=0;j<sizeof graphics/sizeof graphics[0];++j)if(graphics[j].type==type)return &graphics[j];
     return 0;
 }
 
 static const FrostGraphicViewBand *eq_view_graphic_bands(const FrostGraphicView *g,unsigned slot)
-{return g->bass && editor_integer(&editor,slot,0u)?g->bass:g->guitar;}
+{return g->bass && editor_integer(&editor,slot,g->instr)?g->bass:g->guitar;}
 
 /* Match the web's padded bounds. Include both instrument modes so
  * switching GTR/BASS moves the bands without changing the frequency scale. */
@@ -278,16 +285,19 @@ static int eq_view_render(unsigned type,unsigned slot,unsigned control,const Par
         }
     }else{
         const FrostGraphicView *g=eq_view_graphic(type);
-        if(!g || (g->bass && control==0u))return 0;
+        if(!g || (g->bass && control==g->instr))return 0;
         const FrostGraphicViewBand *gb=eq_view_graphic_bands(g,slot);
         range=g->range;
         eq_view_graphic_limits(g,&first_hz,&last_hz);
         level=eq_view_gain(0.0230258509f*(float)editor_integer(&editor,slot,g->level));
         for(unsigned i=0;i<g->count;++i){
-            const unsigned index=g->level+1u+i;
+            const unsigned index=g->first+i;
             const int gain=editor_integer(&editor,slot,index);
             if(control==index){hz=gb[i].hz;selected_band=i;selected_gain_ddb=gain;}
-            if(gain)bands[active++]=eq_view_band(gb[i].hz,gb[i].k,(float)gain,gb[i].shape,i);
+            if(!gain)continue;
+            const unsigned fixed_poles=gb[i].shape==3u;
+            const float k=fixed_poles?gb[i].k*eq_view_gain((float)gain*0.00575646273f):gb[i].k;
+            bands[active++]=eq_view_band(gb[i].hz,k,(float)gain,fixed_poles?0u:gb[i].shape,i);
         }
     }
     int value=editor_integer(&editor,slot,control);

@@ -1,7 +1,8 @@
 /* DSP load of the experimental 48 kHz native NAM build, in cycles a block of 255,808. Included by engine/load_budget.h. */
-/* 45,400 measured empty, plus a 15,000 reserve for stereo global EQ.
- * Global EQ peaked at about 9,100 emulator cycles while gliding. NOT pedal-measured. */
-#define FROST_LOAD_BASE_CYCLES 60400u
+#define FROST_LOAD_BASE_CYCLES 45400u
+/* Added while Global EQ does something (load_budget.h frost_load_global_eq_set). It peaked at about 9,100 emulator
+ * cycles while gliding. NOT pedal-measured. */
+#define FROST_LOAD_GLOBAL_EQ_CYCLES 15000u
 #define FROST_LOAD_BUDGET_DEFAULT 211000u   /* 48 kHz: 230,000 x 255,808 / 278,494 */
 static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* Measured on the pedal on 2026-12-24 (image 3f384c8c, efficiency rounds 1 to 3), plus 2 %: each effect between

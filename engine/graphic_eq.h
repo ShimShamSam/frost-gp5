@@ -40,20 +40,31 @@
     X(1600.0f,1.0510423527e-01f,9.7791302290e-01f,"1.6K") \
     X(3200.0f,2.1255656167e-01f,1.0014090410e+00f,"3.2K")
 
+/* BASSEQ keeps the centres and widths its presets were made with. Its third column is the damping of the
+ * poles, which stays the same at every gain: the bell's inverse Q is that times the square root of the gain. */
+#define FROST_GE7_BASSEQ(X) \
+    X(50.0f,3.2725040295e-03f,7.0711312229e-01f,"50") \
+    X(120.0f,7.8541431290e-03f,7.0714313485e-01f,"120") \
+    X(400.0f,2.6185921569e-02f,4.6645678221e-01f,"400") \
+    X(500.0f,3.2736610413e-02f,4.6658974486e-01f,"500") \
+    X(800.0f,5.2407779283e-02f,4.6716653104e-01f,"800") \
+    X(4500.0f,3.0334668361e-01f,7.6074706798e-01f,"4.5K") \
+    X(10000.0f,7.6732698798e-01f,1.0330841277e+00f,"10K")
+
 /* ±15 dB LEVEL plus overlapping bells can exceed 42 dB in either direction.
  * Keep the same display headroom on the pedal and in the exported web catalog. */
 enum { FROST_GE5_RESPONSE_RANGE=48u, FROST_GE7_RESPONSE_RANGE=48u };
 
-/* Legacy graphic records stored the output level after the band gains. */
+/* CALIEQ is EQ-5 with its controls in another order: the output level and INSTR after the band gains. */
 static inline unsigned frost_graphic_alias(unsigned type)
 {
-    return type==FROST_CALI_EQ?FROST_GE5:type==FROST_BASSEQ?FROST_GE7:type;
+    return type==FROST_CALI_EQ?FROST_GE5:type;
 }
 
-static inline unsigned frost_graphic_alias_values(unsigned type,float *out,const float *in,unsigned count)
+static inline unsigned frost_graphic_alias_values(float *out,const float *in,unsigned count)
 {
-    const unsigned bands=type==FROST_CALI_EQ?5u:7u;
-    out[0]=type==FROST_BASSEQ?1.0f:count>bands+1u?in[bands+1u]:0.0f;
+    const unsigned bands=5u;
+    out[0]=count>bands+1u?in[bands+1u]:0.0f;
     out[1]=count>bands?in[bands]:0.0f;
     for(unsigned i=0;i<bands;++i)out[i+2u]=i<count?in[i]:0.0f;
     return bands+2u;

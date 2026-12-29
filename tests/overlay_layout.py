@@ -37,7 +37,7 @@ def own_rows(rows):
 
 
 EQ_MODULE = 117
-EQ_ALIASES = {2: "ge3", 118: "ge5", 119: "ge7", 120: "peq1", 121: "peq2", 122: "lh_shelf"}
+EQ_ALIASES = {2: "ge3", 59: "cali_eq_alias", 116: "basseq_alias", 118: "ge5", 119: "ge7", 120: "peq1", 121: "peq2", 122: "lh_shelf"}
 
 
 class Layout:

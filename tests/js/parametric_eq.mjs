@@ -322,7 +322,7 @@ for (const type of [2, 31, 59, 116, 118, 119]) {
 }
 assert.deepEqual(effects[59].eq_bands, effects[118].eq_bands);
 assert.deepEqual(effects[59].eq_bass_bands, effects[118].eq_bass_bands);
-assert.deepEqual(effects[116].eq_bands, effects[119].eq_bass_bands);
+assert.deepEqual(effects[116].eq_bands.map(([hz]) => hz), [50, 120, 400, 500, 800, 4500, 10000]);
 const eq5Guitar = effects[118].eq_bands.map(([hz]) => hz);
 const eq7Guitar = effects[119].eq_bands.map(([hz]) => hz);
 assert.deepEqual([eq7Guitar[0], eq7Guitar.at(-1)], [eq5Guitar[0], eq5Guitar.at(-1)]);

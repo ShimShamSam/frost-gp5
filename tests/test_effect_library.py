@@ -141,14 +141,14 @@ class LibraryTests(unittest.TestCase):
             f=self.c.lib_ge9_centre(band)
             for db in (12.,-12.,6.):
                 n=32768 if f<250 else 8192
-                y=self.render(GE9,sine(f,n,.1),{band+1:db})[n//2:]
+                y=self.render(GE9,sine(f,n,.1),{band:db})[n//2:]
                 measured=20*math.log10(tone_amp(y,f)/.1)
                 self.assertAlmostEqual(measured,db if band < 8 else db/2,delta=.25,msg=(band,db))
-        y=self.render(GE9,sine(1000,8192,.1),{0:-6.})[4096:]
+        y=self.render(GE9,sine(1000,8192,.1),{9:-6.})[4096:]
         self.assertAlmostEqual(20*math.log10(tone_amp(y,1000)/.1),-6.,delta=.05)
         x=sine(1000,8192,.1);flat=self.render(GE9,x)
         self.assertLess(max(abs(a-b) for a,b in zip(flat,x)),1e-6) # all bands at 0 dB: transparent
-        far=self.render(GE9,sine(6400,8192,.1),{1:15.})[4096:] # 62.5 Hz boost leaves 6.4 kHz alone
+        far=self.render(GE9,sine(6400,8192,.1),{0:15.})[4096:] # 62.5 Hz boost leaves 6.4 kHz alone
         self.assertAlmostEqual(20*math.log10(tone_amp(far,6400)/.1),0.,delta=.2)
     def test_dyna_comp_envelope_attack_release_and_sensitivity(self):
         burst=[(.5 if 4800<=i<28800 else .02)*math.sin(2*math.pi*440*i/FS) for i in range(48000)]
@@ -402,9 +402,9 @@ class LibraryTests(unittest.TestCase):
     # ---------------- presets ----------------
     def test_v2_snapshot_exact_roundtrip_and_v1_compatibility(self):
         c=self.c;self.chain([0,1,7,3,EMPTY,EMPTY]);self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),1)
-        self.chain([2,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:0.,4:1.5}})
+        self.chain([2,EMPTY,EMPTY,EMPTY,EMPTY,EMPTY],params={0:{3:1.5,4:1.}})
         self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),6)
-        self.assertEqual(c.lib_snapshot_parameter(0,4),1.5)
+        self.assertEqual(c.lib_snapshot_parameter(0,3),1.5)
         self.chain([GE9,DD3,VB2,TS,EMPTY,EMPTY],params={0:{6:-7.5,7:3.},1:{4:1.},2:{3:1.},3:{3:1.}})
         self.assertEqual(c.lib_capture(0),1);self.assertEqual(c.lib_snapshot_version(),6)
         self.assertEqual(c.lib_snapshot_parameter(0,6),-7.5);self.assertEqual(c.lib_snapshot_parameter(1,4),1.)

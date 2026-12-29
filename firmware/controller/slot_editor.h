@@ -308,7 +308,7 @@ static const char *editor_message(void)
 }
 /* 32i: a refused chain (effect memory or DSP load) also shows a popup over
  * the screen for FROST_POPUP_MS. 1 = CHAIN TOO BIG, 2 = DSP LIMIT, 3 = MEMORY IN USE (2026-12-20: the new block
- * needs a memory another block holds, e.g. a delay beside SHIMMER; the popup names that block). The website
+ * needs a memory another block holds, e.g. a delay beside SHIMMER; the popup names that block), 6 = no room for GLOBAL EQ. The website
  * reads refusal_code (live_host.h), which keeps 1 and 2 only. */
 #ifndef FROST_POPUP_MS
 #define FROST_POPUP_MS 2500u
@@ -918,7 +918,7 @@ static void render_loop(void)
 static void render_popup(void)
 {
     if(loop_shown()){render_loop();return;}
-    const char *title=popup_kind==1?"CHAIN TOO BIG":popup_kind==3?"MEMORY IN USE":popup_kind==4?"ONLY ONE":popup_kind==5?"OLD PRESET":"DSP LIMIT",*hint=popup_kind==4?"ONE NAM AND ONE IR":popup_kind==5?"PICK NAM AND IR":"REMOVE AN EFFECT";
+    const char *title=popup_kind==1?"CHAIN TOO BIG":popup_kind==3?"MEMORY IN USE":popup_kind==4?"ONLY ONE":popup_kind==5?"OLD PRESET":"DSP LIMIT",*hint=popup_kind==4?"ONE NAM AND ONE IR":popup_kind==5?"PICK NAM AND IR":popup_kind==6?"GLOBAL EQ IS OFF":"REMOVE AN EFFECT";
     char lost[12];
     if(popup_kind==5 && old_left_out){char *q=number(lost,old_left_out);const char *t=" LEFT OUT";while(*t)*q++=*t++;*q=0;title=lost;if(!old_was_fcm)hint="NOT IN THIS VERSION";}
     char shares[24];
@@ -983,9 +983,9 @@ static Parameter editor_eq_parameter(const FrostControlEffect *e,unsigned ip)
 {
     Parameter p=e->p[ip];
     const FrostGraphicView *g=eq_view_graphic(editor.types[selected]);
-    if(g && ip>=g->level)p.step=1;   /* on-device dB controls: one tenth per slow detent */
-    if(g && g->bass && ip>g->level)
-        p.name=eq_view_graphic_bands(g,selected)[ip-g->level-1u].label;
+    if(g && !(g->bass && ip==g->instr))p.step=1;   /* on-device dB controls: one tenth per slow detent */
+    if(g && g->bass && ip-g->first<g->count)
+        p.name=eq_view_graphic_bands(g,selected)[ip-g->first].label;
     const unsigned bands=frost_peq_count(editor.types[selected]);
     if(bands && ip%3u==1u){
         const unsigned shelves=(unsigned)editor_integer(&editor,selected,0u);
@@ -1740,7 +1740,11 @@ int fw_editor_reply(const uint8_t *p,unsigned n)
         expr_awaiting=0;return ok;
     }
     if(tuner_client.awaiting){result=tuner_client_reply(&tuner_client,p,n,globals.tuner_ref);if(result || view==TUNER)++generation;return result;}
-    if(global_client.awaiting){result=global_client_reply(&global_client,p,n,gp5_ms());++generation;return result;}
+    if(global_client.awaiting){
+        result=global_client_reply(&global_client,p,n,gp5_ms());++generation;
+        if(global_client.eq_refused){global_client.eq_refused=0;popup_kind=6;popup_until=gp5_ms()+FROST_POPUP_MS;}
+        return result;
+    }
     if(preset_client.state==PRESET_QUICK_PROBE && editor_transport_status==0x14u){
         /* An explicit old-firmware ACK means this endpoint is unsupported.
          * A timeout alone must not disable fast recall for this whole boot. */

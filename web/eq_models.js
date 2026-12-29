@@ -1,10 +1,12 @@
 // Each adapter preserves its effect's filter design and wire parameter layout.
-import { createParametricEqModel, prepareSection, sectionDb } from './parametric_eq.js?v=1.21.35';
+import { createParametricEqModel, prepareSection, sectionDb } from './parametric_eq.js?v=1.21.23';
 const FS = 48000;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const warp = hz => Math.tan(Math.PI * hz / FS);
 export const graphicInstrument = effect => effect.eq_instr;
 const graphicIndices = effect => effect.params.map((_, i) => i).filter(i => i !== effect.eq_level && i !== effect.eq_instr);
+/** Shape 3 (BASSEQ): the table holds the width of the poles, which stays the same at every gain, so the bell narrows as it is cut and widens as it is boosted. */
+const sectionOf = (shape, hz, width, db) => (shape === 3 ? prepareSection(0, hz, width / 10 ** (db / 40), db) : prepareSection(shape, hz, width, db));
 export function graphicBandIndex(effect, index) {
   return graphicIndices(effect).indexOf(index);
 }
@@ -41,7 +43,7 @@ function graphicModel(effect) {
     prepare(values) {
       const sections = graphicBands(effect, values).map(([hz, width, shape = 0], i) => {
         const db = values[indices[i]] / effect.params[indices[i]].scale;
-        return prepareSection(shape, hz, width, db);
+        return sectionOf(shape, hz, width, db);
       });
       const level = levelDb(values);
       return (frequency, bandDb) => {

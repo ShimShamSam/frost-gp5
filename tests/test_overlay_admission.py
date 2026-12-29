@@ -313,7 +313,7 @@ class OverlayAdmissionTest(unittest.TestCase):
         for emulator in costs:
             emulator.uc.mem_write(scratch, struct.pack("<9I", *[255] * 9))
             base[emulator] = emulator.call("frost_load_estimate_modes", scratch, 0)["r0"] // unit[emulator]
-        self.assertEqual(base[target], (int(re.search(r"#define FROST_LOAD_BASE_CYCLES (\d+)u", (Path(__file__).resolve().parents[1] / "engine/load_budget.h").read_text(encoding="utf-8")).group(1)) + 99) // 100)
+        self.assertEqual(base[target], (int(re.search(r"#define FROST_LOAD_BASE_CYCLES (\d+)u", (Path(__file__).resolve().parents[1] / "engine/load_costs.h").read_text(encoding="utf-8")).group(1)) + 99) // 100)
         for route, modes in cases:
             for emulator in [target] + ([baseline] if baseline else []):
                 known = len(sizes) if emulator is target else baseline_types   # types the build knows

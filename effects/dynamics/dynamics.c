@@ -118,7 +118,7 @@ FrostDf2tBell ge9_bell(const FrostGE9 *s,unsigned band)
 static inline __attribute__((always_inline))
 void ge9_finish(FrostGE9 *s,float *y,unsigned n,const float *p)
 {
-    const float level=frost_db_to_gain(p[0]);
+    const float level=frost_db_to_gain(p[FROST_GE9_BANDS]);
     const float root=s->amplitude[8],A=root*root;
     const float k=FROST_EQ9_SHELF_INVERSE_Q;
     const FrostEqCoefficients c=frost_eq_prepare(FROST_EQ9_SHELF_G,k,A,root,2u);
@@ -180,7 +180,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(ge9) static void ge9_block(FrostGE9 *s,const 
         const unsigned phase=s->tick&(period-1u);
         unsigned count=period-phase;
         if(count>n-pos)count=n-pos;
-        if(!phase)ge9_prepare(s,p+1u);
+        if(!phase)ge9_prepare(s,p);
         ge9_process(s,x+pos,y+pos,count,p);
         s->tick+=count;pos+=count;
         if(!(s->tick&63u))for(unsigned i=0;i<FROST_GE9_BANDS;++i)for(unsigned j=0;j<2u;++j)

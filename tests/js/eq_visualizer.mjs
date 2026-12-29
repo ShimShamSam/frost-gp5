@@ -6,10 +6,10 @@ const catalog = JSON.parse(readFileSync(new URL('../../web/effects-48k.json', im
 const {effects} = catalog;
 const models = [2,31,118,117,119,120,121,122].map(id => eqModel(effects[id]));
 const eqCategory = catalog.categories.indexOf('EQ');
-assert.deepEqual(catalog.picker[eqCategory], [37,122,2,118,119,31,120,121,117]);
+assert.deepEqual(catalog.picker[eqCategory], [37,122,2,118,119,116,31,120,121,117]);
 for (const id of [59,109,116]) assert.ok(effects[id], `preserved upstream ID ${id}`);
 for (const [id, frequencies] of [[2,[125,1000,8000]], [118,[80,240,750,2200,6600]],
-  [119,[80,170,350,750,1500,3200,6600]]]) {
+  [119,[80,170,350,750,1500,3200,6600]], [116,[50,120,400,500,800,4500,10000]]]) {
   const model = eqModel(effects[id]);
   assert.deepEqual(Array.from({length: model.count}, (_, band) => model.point(model.defaults, band).hz), frequencies);
 }
@@ -37,7 +37,7 @@ for (const model of models) {
   const response = model.prepare(model.defaults);
   for (const hz of [20,62.5,250,1000,8000,18000]) assert.ok(Math.abs(response(hz)) < 1e-10, `${model.name} defaults are flat`);
 }
-for (const id of [2,31,118,119]) {
+for (const id of [2,31,116,118,119]) {
   const model = eqModel(effects[id]);
   for (let band = 0; band < model.count; band++) for (const gain of [-120,120]) {
     const values = [...model.defaults]; values[model.indices(band)[0]] = gain;

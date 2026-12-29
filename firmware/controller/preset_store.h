@@ -246,9 +246,9 @@ static int store_record_to_words(const uint8_t *rec,uint32_t *w)
             float o0,o1,o2;   /* the stored words are float32 bits */
             v.u=oc>0?frost_wire_get32(s+4):0;o0=v.f;v.u=oc>1?frost_wire_get32(s+8):0;o1=v.f;v.u=oc>2?frost_wire_get32(s+12):0;o2=v.f;
             if(frost_graphic_alias(type)!=type){
-                float old[8];
-                for(j=0;j<oc && j<8u;++j){v.u=frost_wire_get32(s+4+4*j);old[j]=v.f;}
-                mn=frost_graphic_alias_values(type,mp,old,oc);
+                float old[7];
+                for(j=0;j<oc && j<7u;++j){v.u=frost_wire_get32(s+4+4*j);old[j]=v.f;}
+                mn=frost_graphic_alias_values(mp,old,oc);
                 type=frost_graphic_alias(type);
             }
             else if(type==FROST_LOWPASS){type=FROST_HLPF;mn=6;mp[0]=20.0f;mp[1]=0.71f;mp[2]=oc>0?o0:8000.0f;mp[3]=oc>1?o1:0.71f;mp[4]=0.0f;mp[5]=oc>2?o2:0.0f;}

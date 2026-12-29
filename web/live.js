@@ -2,22 +2,22 @@
 // 7E 20 save in slot_editor.h): the pedal's
 // editor does the work, so the pedal screen, SAVE and the DSP stay in sync.
 // effects.json is generated from the firmware catalog (tools/export_effects.py).
-import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, isCabKnob, namCells } from './gear.js?v=1.21.35';
-import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, leverPos, leverHtml, SCREEN_COLORS, hqFirst } from './color.js?v=1.21.35';
-import { keepName } from './i18n.js?v=1.21.35';
-import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.21.35';
-import { addCost, costList, costText, loadedCost, offDspText, pairOrder, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.21.35';
-import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.21.35';
-import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.21.35';
-import { fitSwitch, oldPair, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.21.35';
-import { ICONS } from './color_icons.js?v=1.21.35';
-import { tempo as globalTempo } from './tempo.js?v=1.21.35';
-import { effectInfo, useNativeInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.21.35';
-import { showPhoneControls } from './phone_sections.js?v=1.21.35';
-import { valueBubble } from './value_bubble.js?v=1.21.35';
-import { EqView } from './eq_visualizer.js?v=1.21.35';
-import { eqModel, graphicBandIndex, graphicBandLabel, graphicInstrument } from './eq_models.js?v=1.21.35';
-import { newLastShelfShape, peqParameter, peqValue } from './parametric_eq.js?v=1.21.35';
+import { gearKind, gearSvg, inkOn, knobSvg, toggleSvg, gearShape, niceName, pedalLayout, knobCells, switchCells, switchY, sliderCells, sliderGeom, eqLabel, PANEL, isNam, isCabKnob, namCells } from './gear.js?v=1.21.23';
+import { isColor, isPoster, paint, effectColor, colorFace, colorKnobHtml, toggleHtml, displaySvg, modelSvg, SCREEN, sliderXs, switchText, cabSpots, knobLabel, leverName, LEVER, LEVER_NUT, leverPos, leverHtml, SCREEN_COLORS, hqFirst } from './color.js?v=1.21.23';
+import { keepName } from './i18n.js?v=1.21.23';
+import { loadFavorites, saveFavorites, toggleFavorite, sortFavoritesFirst } from './favorites.js?v=1.21.23';
+import { addCost, costList, costText, loadedCost, offDspText, pairOrder, percent, refusal, roomFor, RING, tailCap } from './dsp_cost.js?v=1.21.23';
+import { chainPaths, railLevels, IN, OUT } from './chain_paths.js?v=1.21.23';
+import { TUNER_NAME, tunerArt } from './tuner_view.js?v=1.21.23';
+import { eqSuiteOf, fitSwitch, oldPair, useEqSuite, useOldPairs, wholeCatalog } from './gain_filters.js?v=1.21.23';
+import { ICONS } from './color_icons.js?v=1.21.23';
+import { tempo as globalTempo } from './tempo.js?v=1.21.23';
+import { effectInfo, useNativeInfo, infoButton, likeBlock, likeText } from './effect_info.js?v=1.21.23';
+import { showPhoneControls } from './phone_sections.js?v=1.21.23';
+import { valueBubble } from './value_bubble.js?v=1.21.23';
+import { EqView } from './eq_visualizer.js?v=1.21.23';
+import { eqModel, graphicBandIndex, graphicBandLabel, graphicInstrument } from './eq_models.js?v=1.21.23';
+import { newLastShelfShape, peqParameter, peqValue } from './parametric_eq.js?v=1.21.23';
 /** A phone-sized window (the layout of mobile.css). */
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
 const lowScreen = () => window.innerHeight <= 500 && window.innerWidth >= 560;   // a phone on its side, not an upright one shortened by its keyboard
@@ -590,8 +590,16 @@ export class LiveView extends EventTarget {
     // Loading a preset replaces the whole chain: what was edited before cannot be undone onto it.
     const load = this.live.loadPreset.bind(this.live), live = this.live;
     live.loadPreset = async (...a) => { try { return await load(...a); } finally { if (this.live === live) this.clearHistory(); } };
+    // Only a firmware with the new equalizers answers for Global EQ (7E 24). The pedal answers in order, so no answer by
+    // the time the chain is here means an earlier one; an EQ block tells too (loadValues).
+    const eq = isNative() ? Promise.resolve(ask([0x7e, 0x24])).catch(() => null) : null;
     const c = await this.live.chain();
     if (!c) { this.live = null; return false; }
+    if (eq) {
+      const r = await Promise.race([eq, new Promise(done => setTimeout(done, 50))]);
+      if (this.live !== live) return false;
+      if (useEqSuite(catalog, r?.[1] === 0x24)) this.ui.effects?.();
+    }
     this.selected = c.order[0]; this.refusalsSeen = c.refusals;
     await this.renderOwned(c);   // read the blocks even while another reading holds the poll: the first board shows the pedal's own values
     this.poll(); return true;
@@ -655,7 +663,7 @@ export class LiveView extends EventTarget {
       if (!catalog.effects[c.types[s]]) { delete this.vals[s]; continue; }
       let d = null; try { d = await live.slot(s); } catch { d = null; }
       if (d && d.type === NAM && isNative()) try { await live.cab(s); } catch { /* the last one seen stays */ }   // faceEff
-      if (d) { seen.push([s, d]); fitSwitch(catalog, d.type, d.values.length); if (useOldPairs(catalog, oldPair(d.type, d.values.length))) this.ui.effects?.(); }   // an earlier Frost: its own GAIN, HPF, LPF and BOOST
+      if (d) { seen.push([s, d]); fitSwitch(catalog, d.type, d.values.length); if (useOldPairs(catalog, oldPair(d.type, d.values.length)) || (isNative() && useEqSuite(catalog, eqSuiteOf(d.type, d.values.length)))) this.ui.effects?.(); }   // an earlier Frost: its own GAIN, HPF, LPF and BOOST
     }
     if (this.live !== live || (detect && (seq !== (this.edits || 0) || this.busy || this.pending.size || this.controlDrag || this.paused))) return;
     // A slot the history touches that moved without this page: the pedal was edited elsewhere, undo would write stale values.

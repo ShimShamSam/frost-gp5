@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { paramCC, paramOf, toMessage, actionBytes, actionOf } from '../../web/chocolate.js?v=1.21.35';
-import { buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.21.35';
-import { convertPreset, storageLayout, recordSlots, recordStride } from '../../web/store.js?v=1.21.35';
-import { simulatedPedal } from '../../web/sim.js?v=1.21.35';
-import { LiveChain } from '../../web/live.js?v=1.21.35';
+import { paramCC, paramOf, toMessage, actionBytes, actionOf } from '../../web/chocolate.js?v=1.21.23';
+import { buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.21.23';
+import { convertPreset, storageLayout, recordSlots, recordStride } from '../../web/store.js?v=1.21.23';
+import { simulatedPedal } from '../../web/sim.js?v=1.21.23';
+import { LiveChain } from '../../web/live.js?v=1.21.23';
 
 assert.equal(paramCC(2, 3), 22);
 assert.deepEqual(toMessage({ kind: 'bypass', on: true }), { channel: 1, type: 1, d1: 0, d2: 127 });
@@ -49,27 +49,28 @@ await pedal.ask([0x7e, 0x18]); await pedal.ask([0x7e, 0x18]);
 await pedal.ask([0x7e, 0x15, 0, 9, 100, 0]);
 const slot = await new LiveChain(q => pedal.ask(q)).slot(0);
 assert.equal(slot.values.length, 10); assert.equal(slot.values[9], 100);
-const { isGraphicEq, pedalLayout } = await import('../../web/gear.js?v=1.21.35');
+const { isGraphicEq, pedalLayout } = await import('../../web/gear.js?v=1.21.23');
 assert.equal(isGraphicEq(catalog.effects[31]), true);
 assert.equal(pedalLayout(catalog.effects[31]).sliders.length, 10);
 const nativeCatalog = JSON.parse(readFileSync(new URL('../../web/effects-48k.json', import.meta.url)));
 const eqCategory = nativeCatalog.categories.indexOf('EQ');
 assert.deepEqual(nativeCatalog.picker[eqCategory].map(id => nativeCatalog.effects[id].short),
-  ['HLPF', 'LHSHELF', 'EQ-3', 'EQ-5', 'EQ-7', 'EQ-9', 'PEQ-1', 'PEQ-2', 'PEQ-3']);
+  ['HLPF', 'LHSHELF', 'EQ-3', 'EQ-5', 'EQ-7', 'BASSEQ', 'EQ-9', 'PEQ-1', 'PEQ-2', 'PEQ-3']);
 assert.equal(nativeCatalog.effects[2].name, '3-BAND GRAPHIC EQ');
 assert.equal(pedalLayout(nativeCatalog.effects[2]).sliders.length, 4);
 for (const [type, names] of [
-  [2, ['INSTR', 'LEVEL', '125', '1K', '8K']],
+  [2, ['125', '1K', '8K', 'LEVEL', 'INSTR']],
   [118, ['INSTR', 'LEVEL', '80', '240', '750', '2.2K', '6.6K']],
   [119, ['INSTR', 'LEVEL', '80', '170', '350', '750', '1.5K', '3.2K', '6.6K']],
-  [31, ['LEVEL', '62.5', '125', '250', '500', '1K', '2K', '4K', '8K', '16K']],
+  [31, ['62.5', '125', '250', '500', '1K', '2K', '4K', '8K', '16K', 'LEVEL']],
+  [116, ['50', '120', '400', '500', '800', '4.5K', '10K', 'LEVEL']],
 ]) {
   assert.deepEqual(nativeCatalog.effects[type].params.map(p => p.name), names);
   const simulator = simulatedPedal(nativeCatalog);
   await simulator.ask([0x7e, 0x17, 0, type]);
   await simulator.ask([0x7e, 0x18]);
   await simulator.ask([0x7e, 0x18]);
-  const value = type === 31 ? 55 : 1;
+  const value = type === 118 || type === 119 ? 1 : 55;
   assert.equal((await simulator.ask([0x7e, 0x15, 0, 0, value, 0]))[2], 1);
   const snapshot = await simulator.ask([0x7e, 0x14, 0]);
   assert.equal(snapshot[8], value, 'editing the first indexed control changes the first value');

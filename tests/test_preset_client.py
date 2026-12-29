@@ -130,13 +130,13 @@ class PresetClientTests(unittest.TestCase):
         def est(chain):   # a type, or (type, value of the parameter that sets its cost)
             pairs=[(b,255) if isinstance(b,int) else b for b in chain]+[(255,255)]*(L.N-len(chain))
             return c.ge_load_estimate_modes((ct.c_uint*L.N)(*[t for t,_ in pairs]),(ct.c_uint*L.N)(*[m for _,m in pairs]))
-        budget=c.ge_load_default();self.assertEqual((budget,est([])),(211000,60400))
+        budget=c.ge_load_default();self.assertEqual((budget,est([])),(211000,45400))
         self.assertLessEqual(est([30,45,3,20]),budget)
         self.assertGreater(est([33,28,13,49]),budget)
         for row in json.loads((ROOT/'presets/factory.json').read_text())['presets']:
             chain=[(b['type'],int(b['params'].get('MODE',1)) if b['type']==19 else 255) for b in row['chain']]
             self.assertLessEqual(est(chain),budget,row['name'])                         # SPACE costed by its MODE
-        room,hall,plate,mod=[est([4,49,3,17,(19,m),1,2]) for m in range(4)]             # a lead chain: only MOD is too much (2026-12-24 costs)
+        room,hall,plate,mod=[est([9,49,3,17,(19,m),1,2]) for m in range(4)]             # a lead chain: only MOD is too much (2026-12-24 costs)
         self.assertLessEqual(max(room,hall,plate),budget);self.assertGreater(mod,budget)
         # nine-slot work: native NAM and eight effects
         live=[1,57,9,2,33,6,17,(19,1),255];self.assertLessEqual(est(live),budget)

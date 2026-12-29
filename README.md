@@ -30,7 +30,7 @@ in GLOBAL SETTINGS → SYSTEM → VERSION; release notes come with each release.
 
 - **Nine-slot signal chain:** select effects, adjust parameters, change their
   order and bypass individual blocks.
-- **121 effect and amp blocks:** drives, distortion, dynamics, EQ, modulation,
+- **120 effect and amp blocks:** drives, distortion, dynamics, EQ, modulation,
   delay, reverb, pitch effects, acoustic simulation and eight amp-head voices.
 - **NAM captures:** play NAM A2 captures (the A2 Lite part of the file) natively,
   with 55 positions for your captures. The firmware contains no capture: add your own.

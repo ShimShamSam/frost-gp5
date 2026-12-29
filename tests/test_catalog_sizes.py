@@ -96,7 +96,7 @@ class NativeCatalogSizesTest(CatalogSizesTest):
         self.regular, self.catalog = self.catalog, catalog['effects']
         self.sizes = json.loads((ROOT / 'tools/overlay_bytes_48k.json').read_text(encoding='utf-8'))
         self.modules = self.native_modules
-        self.eq_aliases.update(int(t) for t, effect in self.catalog.items() if "alias" in effect)
+        self.eq_aliases.update(int(t) for t, effect in self.catalog.items() if "alias" in effect or effect['short'] == 'BASSEQ')
 
     def test_native_catalog_keeps_the_legacy_ids(self):
         self.assertEqual(set(self.catalog) - set(self.regular), {str(t) for t in range(117,123)})

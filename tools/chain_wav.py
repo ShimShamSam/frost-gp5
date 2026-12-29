@@ -34,7 +34,7 @@ def run(source,destination,gain=1.,threshold=.001,eq=(1.,1.,1.),ir=None,effects=
             values=coefficients(ir)
         for slot,name in enumerate(names):
             c.bypass_policy(slot,int(bypass_policy=='cut'))
-            parameters={'gain':((20*math.log10(gain) if gain>0 else -24.),),'gate':(threshold,),'eq':(0.,0.,*eq),'ir':(1.,),'overdrive':overdrive,'delay':delay,'chorus':chorus,'flanger':flanger,'reverb':(*reverb,reverb_quality)}.get(name,())
+            parameters={'gain':((20*math.log10(gain) if gain>0 else -24.),),'gate':(threshold,),'eq':eq,'ir':(1.,),'overdrive':overdrive,'delay':delay,'chorus':chorus,'flanger':flanger,'reverb':(*reverb,reverb_quality)}.get(name,())
             for p,v in enumerate(parameters):
                 if not c.lib.chain_set(slot,p,v):raise ValueError('parameter out of range')
             if name=='ir' and values is not None:

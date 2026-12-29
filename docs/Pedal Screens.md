@@ -216,9 +216,9 @@ The EQ response screen shows the combined response as a bright line and
 each active band as a colored fill. The fill fades away from its frequency
 and uses the same band color as the web plot. The selected band's fill is
 brighter and sits above overlapping fills. The selected point shows that
-band's gain setting, including Level on a graphic EQ. On graphic EQs, the controls
-start with **INSTR** when available, then **LEVEL**, then the bands in
-ascending frequency. Slow PARA turns adjust graphic EQ gain and level
+band's gain setting, including Level on a graphic EQ. EQ-5 and EQ-7 list
+**INSTR** and **LEVEL** before the bands; EQ-3, EQ-9 and BASSEQ list the
+bands first. Slow PARA turns adjust graphic EQ gain and level
 in 0.1 dB steps. For parametric EQ frequency, PARA moves in 10 Hz
 steps below 1 kHz and 100 Hz steps above it. A turn across the threshold
 lands on 1 kHz. EQ readouts use a space before the unit, such as

@@ -80,29 +80,31 @@ static const volatile float name##_bands[2][count][2] FROST_XRODATA={ \
 FROST_GRAPHIC_TABLE(ge3,3,FROST_GE3_GTR,FROST_GE3_BASS)
 FROST_GRAPHIC_TABLE(ge5,5,FROST_GE5_GTR,FROST_GE5_BASS)
 FROST_GRAPHIC_TABLE(ge7,7,FROST_GE7_GTR,FROST_GE7_BASS)
+static const volatile float basseq_bands[7][2] FROST_XRODATA={FROST_GE7_BASSEQ(FROST_GRAPHIC_COEFFICIENT)};
 #undef FROST_GRAPHIC_TABLE
 #undef FROST_GRAPHIC_COEFFICIENT
 
+/* gains: one a band. fixed_poles: the table holds the poles' damping, not the bell's inverse Q (BASSEQ). */
 FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq)
-static void graphic_eq_block(FrostGraphicEq *s,const float *x,float *y,unsigned n,
-                             const float *p,unsigned bands,const volatile float (*table)[2])
+static void graphic_eq_block(FrostGraphicEq *s,const float *x,float *y,unsigned n,const float *gains,float level_db,
+                             unsigned bands,const volatile float (*table)[2],unsigned fixed_poles)
 {
     unsigned pos=0;
-    const float level=frost_db_to_gain(p[1]);
+    const float level=frost_db_to_gain(level_db);
     while(pos<n){
         const unsigned phase=s->tick&63u;
         unsigned count=64u-phase;
         if(count>n-pos)count=n-pos;
         for(unsigned j=0;j<count;++j)y[pos+j]=x[pos+j];
         for(unsigned i=0;i<bands;++i){
-            const float gain=p[i+2u];
+            const float gain=gains[i];
             if(!phase && (!s->tick || s->gain[i]!=gain)){
                 s->gain[i]=gain;
                 const float db=bands==3u?frost_gain_to_db(frost_clampf(gain,0.177827941f,5.623413252f)):gain;
                 s->amplitude[i]=frost_db_to_gain(0.5f*db);
             }
             const float g=table[i][0];
-            const FrostDf2tBell bell=frost_df2t_bell_prepare(g,table[i][1],s->amplitude[i]);
+            const FrostDf2tBell bell=frost_df2t_bell_prepare(g,fixed_poles?table[i][1]*s->amplitude[i]:table[i][1],s->amplitude[i]);
             float z0=s->z[i][0],z1=s->z[i][1];
             for(unsigned j=0;j<count;++j)
                 y[pos+j]=frost_df2t_bell_sample(y[pos+j],&z0,&z1,g,bell);
@@ -114,28 +116,18 @@ static void graphic_eq_block(FrostGraphicEq *s,const float *x,float *y,unsigned 
             if(frost_absf(s->z[i][j])<1e-20f)s->z[i][j]=0.0f;
     }
 }
-#define FROST_GRAPHIC_ENTRY(name,count) \
+#define FROST_GRAPHIC_ENTRY(name,first,level,count,table,fixed_poles) \
 FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
 void frost_##name##_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start) \
-{(void)p_start;graphic_eq_block(state,x,y,n,p,count,name##_bands[p[0]>0.5f]);} \
+{(void)p_start;graphic_eq_block(state,x,y,n,p+(first),p[level],count,table,fixed_poles);} \
 FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
 float frost_##name##_sample(FrostGraphicEq *s,float x,const float *p) \
 {float y;frost_##name##_block(s,&x,&y,1u,p,0);return y;}
-FROST_GRAPHIC_ENTRY(ge3,3u)
-FROST_GRAPHIC_ENTRY(ge5,5u)
-FROST_GRAPHIC_ENTRY(ge7,7u)
+/* EQ-3 and the older CALIEQ and BASSEQ keep their bands first, as their presets and MIDI messages number them. */
+FROST_GRAPHIC_ENTRY(ge3,0,3,3u,ge3_bands[p[4]>0.5f],0u)
+FROST_GRAPHIC_ENTRY(ge5,2,1,5u,ge5_bands[p[0]>0.5f],0u)
+FROST_GRAPHIC_ENTRY(ge7,2,1,7u,ge7_bands[p[0]>0.5f],0u)
+FROST_GRAPHIC_ENTRY(cali_eq_alias,0,5,5u,ge5_bands[p[6]>0.5f],0u)
+FROST_GRAPHIC_ENTRY(basseq_alias,0,7,7u,basseq_bands,1u)
 #undef FROST_GRAPHIC_ENTRY
-
-/* The old IDs still accept their original parameter order over the wire. */
-#define FROST_GRAPHIC_ALIAS(name,target,type,count) \
-FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
-void frost_##name##_alias_block(void *state,const float *x,float *y,unsigned n,const float *p,const float *p_start) \
-{float mapped[count+(type==FROST_BASSEQ)];(void)p_start;frost_graphic_alias_values(type,mapped,p,count); \
- frost_##target##_block(state,x,y,n,mapped,0);} \
-FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
-float frost_##name##_alias_sample(FrostGraphicEq *s,float x,const float *p) \
-{float y;frost_##name##_alias_block(s,&x,&y,1u,p,0);return y;}
-FROST_GRAPHIC_ALIAS(cali_eq,ge5,FROST_CALI_EQ,7u)
-FROST_GRAPHIC_ALIAS(basseq,ge7,FROST_BASSEQ,8u)
-#undef FROST_GRAPHIC_ALIAS
 #include "../../engine/overlay_far_off.h"

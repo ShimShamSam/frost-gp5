@@ -10,6 +10,10 @@
 #else
 #define FROST_GLOBAL_EQ_CODE
 #endif
+/* Whether the chain leaves room for it: FROST_SLOT_APPLIED, or why not. */
+#ifndef FROST_GLOBAL_EQ_ADMIT
+#define FROST_GLOBAL_EQ_ADMIT(on) FROST_SLOT_APPLIED
+#endif
 typedef struct {
     float current_db[3],current_hz[3],current_q[3],z[3][2],side_z[3][2];
     FrostEqCoefficients band[3];
@@ -139,6 +143,8 @@ FROST_GLOBAL_EQ_CODE void frost_global_eq_command(const uint8_t *p,unsigned n,ui
                         }
                     }
                 }
+                if(status==FROST_SLOT_APPLIED)
+                    status=FROST_GLOBAL_EQ_ADMIT(target[0].gain_ddb || target[1].gain_ddb || target[2].gain_ddb);
                 if(status==FROST_SLOT_APPLIED)for(i=0;i<3u;++i){
                     const FrostGlobalEqBand old=frost_global_eq.target[i];
                     if(old.hz==target[i].hz && old.q==target[i].q && old.shape==target[i].shape &&

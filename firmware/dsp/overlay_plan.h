@@ -26,6 +26,7 @@ FROST_XCODE_TAIL FROST_NOINLINE FROST_COLD __attribute__((aligned(8))) void fros
 #if defined(FROST_LOAD_ADMIT) && defined(__arm__) && defined(GP5_FIRMWARE)
     /* Retain the original flash tables and their addresses. */
     for(i=0;i<FROST_EFFECTS;++i)frost_load_cost_ram[i]=(uint16_t)FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_cost)[i]);
+    frost_load_global_eq_set(0);
     for(i=0;i<4u;++i)frost_load_rv6_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_rv6_mode)[i]);
     for(i=0;i<2u;++i)frost_load_shimmer_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_shimmer_quality)[i]);
     for(i=0;i<2u;++i)frost_load_reverb_ram[i]=FROST_LOAD_HUNDREDS(((const volatile uint32_t *)frost_load_reverb_quality)[i]);

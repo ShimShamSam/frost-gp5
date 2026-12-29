@@ -256,12 +256,12 @@ static void globals_factory_erase(void)
 enum { GLB_IDLE, GLB_SENT };
 typedef struct {
     unsigned state,awaiting,known,retries;
-    unsigned eq_known;uint32_t dsp_eq[3],dsp_eq_gains;
+    unsigned eq_known,eq_refused;uint32_t dsp_eq[3],dsp_eq_gains;
     int dsp_gain_ddb;unsigned dsp_cab,dsp_mode;
     uint32_t next_check;uint8_t saved[FROST_GLOBAL_REQUEST_BYTES];
 } FrostGlobalClient;
 static void global_client_init(FrostGlobalClient *c,uint32_t now)
-{c->eq_known=0;c->dsp_eq_gains=0;c->dsp_eq[0]=c->dsp_eq[1]=c->dsp_eq[2]=0;c->state=c->awaiting=c->known=c->retries=0;c->dsp_gain_ddb=0;c->dsp_cab=c->dsp_mode=0;c->next_check=now;}
+{c->eq_known=c->eq_refused=0;c->dsp_eq_gains=0;c->dsp_eq[0]=c->dsp_eq[1]=c->dsp_eq[2]=0;c->state=c->awaiting=c->known=c->retries=0;c->dsp_gain_ddb=0;c->dsp_cab=c->dsp_mode=0;c->next_check=now;}
 static int global_client_base_wanted(const FrostGlobalClient *c)
 {return !c->known || c->dsp_gain_ddb!=globals.in_gain_db*10 || c->dsp_cab!=globals.cab_override || c->dsp_mode!=global_output_flags();}
 /* Glide to unity when disabled. Keep the actual gains in the settings record. */
@@ -323,6 +323,9 @@ static int global_client_reply(FrostGlobalClient *c,const uint8_t *p,unsigned n,
     status=frost_wire_get32(p+12);c->state=GLB_IDLE;
     if(c->saved[0]==0x50){
         c->eq_known=status==FROST_SLOT_APPLIED;
+        if(status==FROST_SLOT_DSP_LIMIT){   /* no room beside this chain: switched off, its settings kept */
+            globals.eq_enabled=0;globals_defer_eq_save(now);c->eq_refused=1;c->next_check=now;return 0;
+        }
         if(c->eq_known){
             for(unsigned i=0;i<3u;++i)c->dsp_eq[i]=frost_wire_get32(p+16+4*i);
             c->dsp_eq_gains=frost_wire_get32(p+28);
