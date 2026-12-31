@@ -65,6 +65,18 @@ int main(int c,char **v)
       if((i<5u && frost_wire_get32(converted+124+4*i)!=a.u) || frost_wire_get32(converted+168+4*i)!=b.u)same=0;
   }
   check("EQ and EQ-9 of 0.5.1 keep every band and LEVEL, with INSTR on GTR",same);
+  /* What plays: INSTR and LEVEL first. Slots 0..3 hold CALIEQ, BASSEQ, EQ and EQ-9. */
+  static uint32_t w[FROST_PRESET_COMPACT_WORDS];
+  static const float plays[4][10]={{1,-6,1,2,3,4,5},{-8,7,6,5,4,3,2,1},{0,0,0.5f,1,2},{-3,1,2,3,4,5,6,7,8,9}};
+  for(unsigned pass=0;pass<2u;++pass){   /* the old record, then the one saved from it */
+      same=store_record_to_words(pass?converted:rec,w);
+      for(i=0;i<4u;++i)for(k=0;k<10u;++k){
+          union {float f;uint32_t u;} a;a.f=plays[i][k];
+          if((k<3u?w[FROST_PW_PARAMS+3u*i+k]:w[FROST_PW_IR+(FROST_PARAMETERS-3u)*i+k-3u])!=a.u)same=0;
+      }
+      check(pass?"  and so does the preset saved again":"graphic EQs of 0.5.1 play INSTR, LEVEL, then their bands",same);
+  }
+  check("EQ-9 and BASSEQ are saved exactly as 0.5.1 saves them",!memcmp(rec+76,converted+76,36) && !memcmp(rec+164,converted+164,44));
  }
  /* a save with everything a NAM preset has */
  check("starts with NAM and IR, nothing stored",ge_type(0)==FROST_NAM && ge_type(1)==FROST_IR && !store_preset(3) && !fp_pieces);

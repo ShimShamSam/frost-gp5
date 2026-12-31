@@ -25,7 +25,7 @@ class MetadataTests(unittest.TestCase):
         c=self.lib
         # The 11 historical wire IDs, including UI row 4 mapping to DSP IR slot 3.
         expected=[(0,0,0,0,0,0),(0,0,1,0,0,0),(1,0,0,1,1,0),(1,0,1,1,1,0),
-                  (2,0,0,2,2,0),(2,0,1,2,2,0),(2,1,1,2,2,1),(2,2,1,2,2,2),
+                  (2,0,0,2,2,0),(2,0,1,2,2,2),(2,1,1,2,2,3),(2,2,1,2,2,4),
                   (4,0,0,3,3,0),(4,0,2,3,3,0),(4,1,1,3,3,0)]
         for id,mapping in enumerate(expected):
             with self.subTest(id=id):

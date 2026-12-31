@@ -178,8 +178,8 @@ export function storedParamCount(type) { return PARAMS[type]?.length || 0; }
  */
 export function storedToHuman(type, paramIndex, value, eqControls = false) {
   if (eqControls && type === 2) {
-    if (paramIndex === 4) return value > 0.5 ? 1 : 0;
-    return Math.max(-150, Math.min(150, roundHalfAway(paramIndex === 3 ? value * 10 : 200 * Math.log10(Math.max(value, 0.177827941)))));
+    if (paramIndex === 0) return value > 0.5 ? 1 : 0;
+    return Math.max(-150, Math.min(150, roundHalfAway(paramIndex === 1 ? value * 10 : 200 * Math.log10(Math.max(value, 0.177827941)))));
   }
   if (eqControls && type === 37 && paramIndex >= 4)
     return Math.max(0, Math.min(4, roundHalfAway(value)));

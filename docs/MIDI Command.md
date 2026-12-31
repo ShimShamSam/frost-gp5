@@ -735,15 +735,19 @@ build whose NAM still has a cab of its own. Otherwise use the IR block's control
 
 ### EQ
 
+Up to Frost 0.5.1, **EQ** (now EQ-3) had parameters 0–2 for BASS, MID and TREBLE, and **EQ-9** and **BASSEQ** had their bands
+first and **LEVEL** last. **CALIEQ** is now EQ-5. If a MIDI controller sets parameters of these effects, change its numbers
+to the ones below. Presets need no change.
+
 | Effect label | Controls in order (pedal range or choices) |
 |---|---|
 | HLPF | **0 HP FREQ** (20–18000 hz); **1 HP Q** (0.5–2); **2 LP FREQ** (20–18000 hz); **3 LP Q** (0.5–2); **4 HP SLOPE** (12 DB / 24 DB / OFF / 6 DB / 18 DB); **5 LP SLOPE** (12 DB / 24 DB / OFF / 6 DB / 18 DB) |
 | LHSHELF | **0 LS FREQ** (20–18000 hz); **1 LS SLOPE** (0–1); **2 LS GAIN** (-18–18 db); **3 HS FREQ** (20–18000 hz); **4 HS SLOPE** (0–1); **5 HS GAIN** (-18–18 db) |
-| EQ-3 | **0 125** (-15–15 db); **1 1K** (-15–15 db); **2 8K** (-15–15 db); **3 LEVEL** (-15–15 db); **4 INSTR** (GTR / BASS) |
+| EQ-3 | **0 INSTR** (GTR / BASS); **1 LEVEL** (-15–15 db); **2 125** (-15–15 db); **3 1K** (-15–15 db); **4 8K** (-15–15 db) |
 | EQ-5 | **0 INSTR** (GTR / BASS); **1 LEVEL** (-15–15 db); **2 80** (-15–15 db); **3 240** (-15–15 db); **4 750** (-15–15 db); **5 2.2K** (-15–15 db); **6 6.6K** (-15–15 db) |
 | EQ-7 | **0 INSTR** (GTR / BASS); **1 LEVEL** (-15–15 dB); **2 80** (-15–15 dB); **3 170** (-15–15 dB); **4 350** (-15–15 dB); **5 750** (-15–15 dB); **6 1.5K** (-15–15 dB); **7 3.2K** (-15–15 dB); **8 6.6K** (-15–15 dB) |
-| EQ-9 | **0 62.5** (-15–15 dB); **1 125** (-15–15 dB); **2 250** (-15–15 dB); **3 500** (-15–15 dB); **4 1K** (-15–15 dB); **5 2K** (-15–15 dB); **6 4K** (-15–15 dB); **7 8K** (-15–15 dB); **8 16K** (-15–15 dB); **9 LEVEL** (-15–15 dB) |
-| BASSEQ | **0 50** (-15–15 dB); **1 120** (-15–15 dB); **2 400** (-15–15 dB); **3 500** (-15–15 dB); **4 800** (-15–15 dB); **5 4.5K** (-15–15 dB); **6 10K** (-15–15 dB); **7 LEVEL** (-15–15 dB) |
+| EQ-9 | **0 LEVEL** (-15–15 dB); **1 62.5** (-15–15 dB); **2 125** (-15–15 dB); **3 250** (-15–15 dB); **4 500** (-15–15 dB); **5 1K** (-15–15 dB); **6 2K** (-15–15 dB); **7 4K** (-15–15 dB); **8 8K** (-15–15 dB); **9 16K** (-15–15 dB) |
+| BASSEQ | **0 LEVEL** (-15–15 dB); **1 50** (-15–15 dB); **2 120** (-15–15 dB); **3 400** (-15–15 dB); **4 500** (-15–15 dB); **5 800** (-15–15 dB); **6 4.5K** (-15–15 dB); **7 10K** (-15–15 dB) |
 | PEQ-1 | **0 SHELF** (OFF / ON); **1 B1 Q/SHAPE** (0–1000); **2 B1 FREQ** (20–18000 hz); **3 B1 GAIN** (-18–18 db) |
 | PEQ-2 | **0 SHELVES** (0 / 1 / 2); **1 B1 Q/SHAPE** (0–1000); **2 B1 FREQ** (20–18000 hz); **3 B1 GAIN** (-18–18 db); **4 B2 Q/SHAPE** (0–1000); **5 B2 FREQ** (20–18000 hz); **6 B2 GAIN** (-18–18 db) |
 | PEQ-3 | **0 SHELVES** (0 / 1 / 2 / 3); **1 B1 Q/SHAPE** (0–1000); **2 B1 FREQ** (20–18000 hz); **3 B1 GAIN** (-18–18 db); **4 B2 Q/SHAPE** (0–1000); **5 B2 FREQ** (20–18000 hz); **6 B2 GAIN** (-18–18 db); **7 B3 Q/SHAPE** (0–1000); **8 B3 FREQ** (20–18000 hz); **9 B3 GAIN** (-18–18 db) |

@@ -4,7 +4,7 @@ the ARM emulator and the pedal measure it."""
 import ctypes as ct,math,os,unittest
 from new_effect_probe import FS,ROOT,Probe,rms,sine,tone
 from host import build   # tools/, on the path since new_effect_probe
-B50,B120,B400,B500,B800,B4K5,B10K,LEVEL=range(8)
+LEVEL,B50,B120,B400,B500,B800,B4K5,B10K=range(8)
 CENTRES=[50.,120.,400.,500.,800.,4500.,10000.]
 def noise(n,a=.3,seed=1):
     out=[];s=seed
@@ -18,7 +18,7 @@ class BassEqTests(Probe,unittest.TestCase):
         y=self.render(sine(f,n,a),params)[n//2:]
         return 20*math.log10(tone(y,f)/a)
     def test_registry(self):
-        self.check_registry(b'BASSEQ',['50','120','400','500','800','4.5K','10K','LEVEL'],'EQ',workspace=False)
+        self.check_registry(b'BASSEQ',['LEVEL','50','120','400','500','800','4.5K','10K'],'EQ',workspace=False)
         self.assertEqual(self.c.lib_parameter_count(self.TYPE),8)
         self.c.lib_bound.restype=ct.c_float
         for p in range(8):self.assertEqual([self.c.lib_bound(self.TYPE,p,i) for i in range(3)],[-15.,15.,0.],p)
@@ -28,7 +28,7 @@ class BassEqTests(Probe,unittest.TestCase):
         for f in (41.2,100.,1000.,6000.):self.assertAlmostEqual(self.db(f,{}),0.,delta=.01,msg=f)
     def test_each_band_gives_its_setting_at_its_centre(self):
         """A Regalia-Mitra section gives exactly its dB at its centre; the other bands at 0 dB are transparent."""
-        for band,f in enumerate(CENTRES):
+        for band,f in enumerate(CENTRES,B50):
             for g in (15.,-15.,6.):
                 self.assertAlmostEqual(self.db(f,{band:g}),g,delta=.3,msg=(band,f,g))
     def test_bands_stay_in_their_place(self):
@@ -43,7 +43,8 @@ class BassEqTests(Probe,unittest.TestCase):
         old=ct.CDLL(str(build(ROOT/('build/basseq_before.dll' if os.name=='nt' else 'build/basseq_before.so'),ROOT/'tests/basseq_before_host.c')))
         x=noise(FS//2,.1)
         for params in self.SETS:
-            p=(ct.c_float*8)(*[params.get(i,0.) for i in range(8)]);a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))()
+            p=(ct.c_float*8)(*[params.get(i,0.) for i in (B50,B120,B400,B500,B800,B4K5,B10K,LEVEL)])   # LEVEL was last
+            a=(ct.c_float*len(x))(*x);b=(ct.c_float*len(x))()
             old.basseq_before(a,b,len(x),p);y=self.render(x,params)
             half=len(x)//2   # settled
             error=rms([u-v for u,v in zip(y[half:],b[half:])]);self.assertLess(error,1e-3*rms(b[half:]),params)

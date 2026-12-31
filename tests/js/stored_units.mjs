@@ -57,8 +57,8 @@ assert.equal(readPresetRecord(raw).values[4][0], 0);
 assert.ok(Math.abs(readPresetRecord(raw, { floats: true }).values[4][0] - 0.42) < 1e-6);
 console.log('stored units ok');
 
-assert.equal(storedToHuman(2, 0, 10 ** (6 / 20), true), 60);
-assert.equal(storedToHuman(2, 3, -6, true), -60);
-assert.equal(storedToHuman(2, 4, 1, true), 1);
+assert.equal(storedToHuman(2, 2, 10 ** (6 / 20), true), 60);
+assert.equal(storedToHuman(2, 1, -6, true), -60);
+assert.equal(storedToHuman(2, 0, 1, true), 1);
 assert.equal(storedToHuman(118, 0, 1, true), 1);
 assert.equal(storedToHuman(119, 1, -6, true), -60);

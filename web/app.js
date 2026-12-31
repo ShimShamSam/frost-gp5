@@ -12,7 +12,7 @@ import { SetlistView } from './setlist_view.js?v=1.21.23';
 import { SetlistStore } from './setlist.js?v=1.21.23';
 import { simulatedPedal } from './sim.js?v=1.21.23';
 import { DemoStore, readPresetRecord, buildPresetRecord } from './demo_store.js?v=1.21.23';
-import { hasEqSuite, isOld, playedBlock, wholeCatalog } from './gain_filters.js?v=1.21.23';
+import { hasEqSuite, isOld, playedBlock, storedOtherwise, wholeCatalog } from './gain_filters.js?v=1.21.23';
 import { storedValuesToHuman } from './stored_units.js?v=1.21.23';
 import { NativeLibrary } from './native/library.js?v=1.21.23';
 import { CAPTURES } from './native/files.js?v=1.21.23';
@@ -1525,7 +1525,7 @@ function libHuman(d, stored, forValidation = false) {
   d.values = d.values.map((v, k) => {
     if (d.types[k] === 255) return v;
     if (!stored) {
-      if (!lib.catalog.effects[d.types[k]]?.alias) return v;
+      if (!storedOtherwise(d.types[k], lib.catalog)) return v;
       const b = playedBlock(d.types[k], v, lib.catalog);
       d.types[k] = b.type;
       return b.values;

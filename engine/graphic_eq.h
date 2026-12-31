@@ -61,6 +61,16 @@ static inline unsigned frost_graphic_alias(unsigned type)
     return type==FROST_CALI_EQ?FROST_GE5:type;
 }
 
+/* Presets keep EQ-3, EQ-9 and BASSEQ as Frost 0.5.1 saved them, so either version plays the other's presets: the bands,
+ * LEVEL, then INSTR. The controls start with INSTR and LEVEL. This is the place in the record of control p; web/gain_filters.js
+ * does the same. */
+static inline unsigned frost_graphic_stored(unsigned type,unsigned p)
+{
+    const unsigned bands=type==FROST_EQ?3u:type==FROST_GE9?9u:type==FROST_BASSEQ?7u:0u,first=type==FROST_EQ?2u:1u;
+    if(!bands || p>=bands+first)return p;
+    return p<first?bands+first-1u-p:p-first;
+}
+
 static inline unsigned frost_graphic_alias_values(float *out,const float *in,unsigned count)
 {
     const unsigned bands=5u;

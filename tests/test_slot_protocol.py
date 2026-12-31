@@ -169,7 +169,7 @@ class SlotProtocolTests(unittest.TestCase):
 
     def test_all_registered_parameter_types_and_enable_snapshots(self):
         for id,(slot,type,param,value) in enumerate(((0,0,0,1.7),(1,1,0,.025),
-                (2,2,0,.5),(2,2,1,1.6),(2,2,2,.2),(2,2,3,-1.6),(2,2,4,1.),(3,3,0,.7)),start=10):
+                (2,2,0,1.),(2,2,1,-1.6),(2,2,2,.5),(2,2,3,1.6),(2,2,4,.2),(3,3,0,.7)),start=10):
             r=self.write(id=id,slot=slot,type=type,parameter=param,value=bits(value))
             self.assertEqual(r['status'],OK)
             if param < 3: self.assertEqual(r['values'][param],ct.c_float(value).value)
@@ -213,7 +213,7 @@ class SlotProtocolTests(unittest.TestCase):
         final=self.snapshot();self.assertEqual((final['status'],final['revision'],final['type']),(OK,3,2))
         self.assertEqual(self.send(payload)['status'],STALE)
         self.assertEqual(self.write(id=8,value=bits(1.5))['status'],WRONG_TYPE)
-        self.assertEqual(self.write(id=9,type=2,value=bits(1.5))['status'],OK)
+        self.assertEqual(self.write(id=9,type=2,parameter=2,value=bits(1.5))['status'],OK)
 
     def test_invalid_native_route_preserves_revision_and_replay(self):
         payload=request(id=7,op=PARAMETER,revision=1,type=0,parameter=0,value=bits(2.))

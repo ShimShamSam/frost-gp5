@@ -2,7 +2,7 @@
 // same replies as firmware/controller/live_host.h), to try the page without
 // hardware. Nothing here talks to a real pedal.
 import { buildPresetRecord, readPresetRecord } from './demo_store.js?v=1.21.23';
-import { playedBlock } from './gain_filters.js?v=1.21.23';
+import { playedBlock, storedOtherwise, storedValues } from './gain_filters.js?v=1.21.23';
 import { pairOrder, ringAdmits } from './dsp_cost.js?v=1.21.23';
 
 import { defaultGlobalEq, editGlobalEq, globalEqReply } from './global_eq.js?v=1.21.23';
@@ -23,7 +23,7 @@ export function simulatedPedal(catalog, store = null) {
   const apply = rec => {
     const p = readPresetRecord(rec), n = p.types.length, pad = (a, x) => [...a, ...Array(N - n).fill(x)];
     p.types.forEach((type, slot) => {
-      if (!catalog.effects[type]?.alias) return;
+      if (!storedOtherwise(type, catalog)) return;
       const block = playedBlock(type, p.values[slot] || [], catalog);
       p.types[slot] = block.type;
       p.values[slot] = block.values;
@@ -66,7 +66,7 @@ export function simulatedPedal(catalog, store = null) {
       if (op === 0x20 && store && q.length > 2) {   // save: the live sound becomes preset s, in memory
         const name = new TextDecoder().decode(Uint8Array.from(q.slice(3))).replace(/\u0000.*$/s, '');
         if (!(s >= 0 && s < 60)) return Uint8Array.from([0x7e, 0x20, 0]);
-        store.put(s, buildPresetRecord(name, { native, types, enabled, values, order, cabs })); current = s;
+        store.put(s, buildPresetRecord(name, { native, types, enabled, values: values.map((v, k) => storedValues(types[k], v, catalog)), order, cabs })); current = s;
         return Uint8Array.from([0x7e, 0x20, 1]);
       }
       if (op === 0x20) return q.length === 2 ? Uint8Array.from([0x7e, 0x20, 1, 0, 0, 255, 0, 0]) : Uint8Array.from([0x7e, 0x20, 0]);   // the demo cannot save

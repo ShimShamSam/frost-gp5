@@ -89,12 +89,12 @@ API int export_effects(const char *path)
         if(t==FROST_CALI_EQ)FROST_GRAPHIC_EXPORT(5,5,6,FROST_GE5_RESPONSE_RANGE);
         if(t==FROST_BASSEQ){   /* shape 3: a bell whose poles stay the same at every gain */
             const float (*b)[2]=(const float[][2]){FROST_GE7_BASSEQ(FROST_GRAPHIC_EXPORT_BAND)};
-            fputs(", \"eq_range\": 60, \"eq_level\": 7, \"eq_bands\": [",f);
+            fputs(", \"eq_range\": 60, \"eq_level\": 0, \"eq_bands\": [",f);
             for(k=0;k<7u;++k)fprintf(f,"%s[%g, %.9g, 3]",k?", ":"",b[k][0],1.0f/b[k][1]);
             fputc(']',f);
         }
-        if(t==FROST_EQ)FROST_GRAPHIC_EXPORT(3,3,4,36);
-        if(t==FROST_GE9)fputs(", \"eq_range\": 48, \"eq_level\": 9, \"eq_bands\": [[62.5, 1.030634417, 0], [125, 1.030597445, 0], [250, 1.030449563, 0], [500, 1.029858141, 0], [1000, 1.027494163, 0], [2000, 1.01806552, 0], [4000, 0.980783506, 0], [8000, 0.838334074, 0], [16000, 0.707106781, 2]]",f);
+        if(t==FROST_EQ)FROST_GRAPHIC_EXPORT(3,1,0,36);
+        if(t==FROST_GE9)fputs(", \"eq_range\": 48, \"eq_level\": 0, \"eq_bands\": [[62.5, 1.030634417, 0], [125, 1.030597445, 0], [250, 1.030449563, 0], [500, 1.029858141, 0], [1000, 1.027494163, 0], [2000, 1.01806552, 0], [4000, 0.980783506, 0], [8000, 0.838334074, 0], [16000, 0.707106781, 2]]",f);
         if(t==FROST_GE5)FROST_GRAPHIC_EXPORT(5,1,0,FROST_GE5_RESPONSE_RANGE);
         if(t==FROST_GE7)FROST_GRAPHIC_EXPORT(7,1,0,FROST_GE7_RESPONSE_RANGE);
         fprintf(f,", \"params\": [");

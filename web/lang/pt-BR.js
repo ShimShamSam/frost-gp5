@@ -702,6 +702,7 @@ export default {
     'Install Frost': 'Instalar o Frost',
     'Connect the GP-5': 'Conecte a GP-5',
     'USB cable, pedal switched on. Close other editors that use the pedal.': 'Cabo USB e pedal ligado. Feche outros editores que usem o pedal.',
+    'Updating from Frost 0.5.1 or earlier? EQ-3, EQ-9 and BASSEQ now start with LEVEL. Your presets keep their settings. If a MIDI controller sets the knobs of these effects, check the new numbers in the MIDI guide.': 'Atualizando do Frost 0.5.1 ou anterior? EQ-3, EQ-9 e BASSEQ agora começam com LEVEL. Seus presets mantêm os ajustes. Se um controlador MIDI ajusta os controles desses efeitos, confira os novos números no guia MIDI.',
     'Confirm the install': 'Confirme a instalação',
     'Checking for the bundled Frost firmware…': 'Procurando o firmware Frost incluído…',
     'Wait for the restart': 'Espere reiniciar',

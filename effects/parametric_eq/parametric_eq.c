@@ -123,11 +123,11 @@ void frost_##name##_block(void *state,const float *x,float *y,unsigned n,const f
 FROST_HOT FROST_NOINLINE FROST_OVL(parametric_eq) \
 float frost_##name##_sample(FrostGraphicEq *s,float x,const float *p) \
 {float y;frost_##name##_block(s,&x,&y,1u,p,0);return y;}
-/* EQ-3 and the older CALIEQ and BASSEQ keep their bands first, as their presets and MIDI messages number them. */
-FROST_GRAPHIC_ENTRY(ge3,0,3,3u,ge3_bands[p[4]>0.5f],0u)
+/* INSTR, LEVEL, then the bands. Only the older CALIEQ, which nothing offers any more, has its bands first. */
+FROST_GRAPHIC_ENTRY(ge3,2,1,3u,ge3_bands[p[0]>0.5f],0u)
 FROST_GRAPHIC_ENTRY(ge5,2,1,5u,ge5_bands[p[0]>0.5f],0u)
 FROST_GRAPHIC_ENTRY(ge7,2,1,7u,ge7_bands[p[0]>0.5f],0u)
 FROST_GRAPHIC_ENTRY(cali_eq_alias,0,5,5u,ge5_bands[p[6]>0.5f],0u)
-FROST_GRAPHIC_ENTRY(basseq_alias,0,7,7u,basseq_bands,1u)
+FROST_GRAPHIC_ENTRY(basseq_alias,1,0,7u,basseq_bands,1u)
 #undef FROST_GRAPHIC_ENTRY
 #include "../../engine/overlay_far_off.h"

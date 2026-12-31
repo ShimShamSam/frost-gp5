@@ -216,16 +216,16 @@ SL-100 preserves very quiet signals through its clipping stages.
 |---|---|---|---|
 | HLPF | High/Low Pass: HP FREQ (20 Hz = OFF) and LP FREQ (18 kHz = OFF), each with Q and an OFF position and 6, 12, 18 or 24 dB/octave slopes; merges the old HPF and LPF | HP FREQ, HP Q, LP FREQ, LP Q, HP SLOPE, LP SLOPE | — |
 | LHSHELF | Independent low and high shelves with adjustable slopes | LS FREQ, LS SLOPE, LS GAIN, HS FREQ, HS SLOPE, HS GAIN | — |
-| EQ-3 | 3-Band Graphic EQ with three broad bells and an output level | 125, 1K, 8K, LEVEL, INSTR | — |
+| EQ-3 | 3-Band Graphic EQ with three broad bells and an output level | INSTR, LEVEL, 125, 1K, 8K | — |
 | EQ-5 | Five fixed bells and output level; presets with the earlier CALIEQ load as this effect | INSTR, LEVEL, 80, 240, 750, 2.2K, 6.6K | Mesa/Boogie Five-Band Graphic EQ |
 | EQ-7 | Seven fixed bells spanning the same guitar range as EQ-5 | INSTR, LEVEL, 80, 170, 350, 750, 1.5K, 3.2K, 6.6K | Boss GE-7 |
-| EQ-9 | 9-Band Graphic EQ; eight octave-spaced bells, a 16 kHz high shelf and output level, all ±15 dB | 62.5, 125, 250, 500, 1K, 2K, 4K, 8K, 16K, LEVEL | MXR-style octave band layout |
-| BASSEQ | Bass Graphic EQ: seven bands for bass at the GEB-7's centres, ±15 dB each, and output level; the three close mids (400, 500, 800) are two thirds of an octave wide, the others one octave | 50, 120, 400, 500, 800, 4.5K, 10K, LEVEL | Boss GEB-7 |
+| EQ-9 | 9-Band Graphic EQ; eight octave-spaced bells, a 16 kHz high shelf and output level, all ±15 dB | LEVEL, 62.5, 125, 250, 500, 1K, 2K, 4K, 8K, 16K | MXR-style octave band layout |
+| BASSEQ | Bass Graphic EQ: seven bands for bass at the GEB-7's centres, ±15 dB each, and output level; the three close mids (400, 500, 800) are two thirds of an octave wide, the others one octave | LEVEL, 50, 120, 400, 500, 800, 4.5K, 10K | Boss GEB-7 |
 | PEQ-1 | One adjustable bell or shelf | SHELF, B1 Q/SHAPE, B1 FREQ, B1 GAIN | — |
 | PEQ-2 | Two adjustable bells or shelves | SHELVES, B1 Q/SHAPE, B1 FREQ, B1 GAIN, B2 Q/SHAPE, B2 FREQ, B2 GAIN | — |
 | PEQ-3 | Three adjustable bells or shelves | SHELVES, B1 Q/SHAPE, B1 FREQ, B1 GAIN, B2 Q/SHAPE, B2 FREQ, B2 GAIN, B3 Q/SHAPE, B3 FREQ, B3 GAIN | — |
 
-EQ-5 and EQ-7 start with **INSTR** and **LEVEL**, followed by the bands. EQ-3, EQ-9 and BASSEQ start with the bands, as in earlier versions, so saved presets and MIDI parameter numbers keep their meaning. The graphic EQs with **INSTR** have these centres in Bass mode.
+Every graphic EQ starts with **INSTR** when it has one, then **LEVEL**, then the bands from low to high. Up to Frost 0.5.1 EQ-9 and BASSEQ had **LEVEL** last and EQ-3 was an EQ with three knobs. Presets keep their sound; [MIDI parameter numbers](MIDI%20Command.md#effect-control-lookup) changed. The graphic EQs with **INSTR** have these centres in Bass mode.
 
 | Effect | Bass centres (Hz) |
 |---|---|

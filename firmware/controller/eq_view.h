@@ -231,11 +231,11 @@ static const FrostGraphicView *eq_view_graphic(unsigned type)
 #undef FROST_BASSEQ_VIEW_BAND
     };
     static const FrostGraphicView graphics[]={
-        {FROST_EQ,0,3,4,3,36,eq_view_ge3_guitar,eq_view_ge3_bass},
+        {FROST_EQ,2,1,0,3,36,eq_view_ge3_guitar,eq_view_ge3_bass},
         {FROST_GE5,2,1,0,5,FROST_GE5_RESPONSE_RANGE,eq_view_ge5_guitar,eq_view_ge5_bass},
         {FROST_GE7,2,1,0,7,FROST_GE7_RESPONSE_RANGE,eq_view_ge7_guitar,eq_view_ge7_bass},
-        {FROST_GE9,0,9,0,9,48,ge9,0},
-        {FROST_BASSEQ,0,7,0,7,60,basseq,0}   /* its close mids add up to 55 dB with LEVEL */,
+        {FROST_GE9,1,0,0,9,48,ge9,0},
+        {FROST_BASSEQ,1,0,0,7,60,basseq,0}   /* its close mids add up to 55 dB with LEVEL */,
     };
     for(unsigned j=0;j<sizeof graphics/sizeof graphics[0];++j)if(graphics[j].type==type)return &graphics[j];
     return 0;

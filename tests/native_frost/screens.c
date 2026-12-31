@@ -97,21 +97,21 @@ int main(int c,char **v){(void)c;FILE *h=fopen(v[1],"rb");ts_capn=(unsigned)frea
   check("graphic EQ row order matches parameter indices",correct);}
  put(1,FROST_GE9);ge_press();settle();
  {const FrostControlEffect *e=frost_control_find(FROST_GE9);
-  for(unsigned r=0;r<row_total(e);++r){unsigned p=99;if(row_kind(e,r,&p)==ROW_PARAM && p==8){parameter=r;break;}}
+  for(unsigned r=0;r<row_total(e);++r){unsigned p=99;if(row_kind(e,r,&p)==ROW_PARAM && p==9){parameter=r;break;}}
   param_head=0;view=VALUE;++generation;snap("eq-9-logarithmic");
   /* 16 kHz is about 96% across log(50 Hz) to log(20 kHz), at x=146. */
   check("EQ-9 marks its 16 kHz shelf on the logarithmic axis",pixels[40*160+146]==INK);
-  (void)editor_queue_parameter(&editor,1,6,120);settle();
-  (void)editor_queue_parameter(&editor,1,7,-120);settle();
+  (void)editor_queue_parameter(&editor,1,7,120);settle();
+  (void)editor_queue_parameter(&editor,1,8,-120);settle();
   snap("eq-9-band-fills");
   const uint16_t boost=pixels[38*160+eq_view_x(4000.0f,50.0f,20000.0f)];
   const uint16_t cut=pixels[42*160+eq_view_x(8000.0f,50.0f,20000.0f)];
   check("the EQ-9 boost is pink and the cut green with preceding bands flat",
         (boost>>11)*2u>((boost>>5)&63u) && (cut>>11)*2u<((cut>>5)&63u));
-  parameter=6;++generation;snap("eq-9-selected-band-fill");
+  parameter=7;++generation;snap("eq-9-selected-band-fill");
   const uint16_t selected_fill=pixels[38*160+eq_view_x(4000.0f,50.0f,20000.0f)];
   check("selecting the boosted band brightens its fill", (selected_fill>>11)>(boost>>11)+8u);
-  (void)editor_queue_parameter(&editor,1,9,120);settle();
+  (void)editor_queue_parameter(&editor,1,0,120);settle();
   check("the graphic EQ node shows the band's gain plus Level",
         pixels[26*160+eq_view_x(4000.0f,50.0f,20000.0f)]==INK);}
  {const int low=eq_view_x(200.0f,20.0f,22000.0f)-eq_view_x(100.0f,20.0f,22000.0f);

@@ -232,7 +232,7 @@ changes. In parametric and graphic EQ plots, each band has a fill in the same
 colour as its control point. The fill fades away from that frequency. The
 bright line shows the combined response, including overlapping boosts and
 cuts. Click away from a node to clear its highlight. On graphic EQs, LEVEL
-shifts the whole plot. EQ-5 and EQ-7 list INSTR and LEVEL before the bands; EQ-3, EQ-9 and BASSEQ list the bands first. EQ-3, EQ-5, and EQ-7 update their knob frequency labels and plots
+shifts the whole plot. Graphic EQ controls start with INSTR when available, followed by LEVEL and the bands in ascending frequency. EQ-3, EQ-5, and EQ-7 update their knob frequency labels and plots
 when you switch between Guitar and Bass. **Global EQ** in the sidebar edits
 the three-band output EQ stored on the pedal. Its power switch
 preserves the band settings so you can compare the sound with EQ off.
