@@ -32,7 +32,7 @@ import { UsageView } from './usage_view.js?v=1.21.23';
 import { LevelMeters } from './level_meter.js?v=1.21.23';
 import { afterConnect as reportUsage } from './telemetry.js?v=1.21.23';
 import { tempo, attachPedalTapSender } from './tempo.js?v=1.21.23';
-import { detectFrost } from './onboarding.js?v=1.21.23';
+import { detectFrost, showEqNews } from './onboarding.js?v=1.21.23';
 import { startDiagnostics, openDiagnostic } from './diagnostic.js?v=1.21.23';
 import { openBugReport } from './bug_report.js?v=1.21.23';
 import { openInputPanel } from './input_panel.js?v=1.21.23';
@@ -111,7 +111,7 @@ $('notice-close').onclick = () => notice('');
 /** Promise<bool> (or the typed text when `input` is given, or the chosen numbers
  * when `selects` [{label, options: [[value, text]], value}] is given; null on cancel.
  * `checks` [[value, text]] returns { picks, checks } and requires a selection. */
-function ask(title, text, ok = 'OK', { danger = false, input = null, selects = null, checks = null, validatePicks = null } = {}) {
+function ask(title, text, ok = 'OK', { danger = false, input = null, selects = null, checks = null, validatePicks = null, notice: only = false, link = null } = {}) {
   const d = $('confirm');
   $('confirm-title').textContent = title;
   const description = $('confirm-text');
@@ -124,6 +124,8 @@ function ask(title, text, ok = 'OK', { danger = false, input = null, selects = n
     }));
   } else description.textContent = text;
   $('confirm-ok').textContent = ok; $('confirm-ok').className = 'btn ' + (danger ? 'danger' : 'primary');
+  $('confirm-cancel').hidden = only;   // nothing to decide, only to read
+  $('confirm-link').hidden = !link; if (link) Object.assign($('confirm-link').firstElementChild, { textContent: link[0], href: link[1] });
   $('confirm-input-label').hidden = !input;
   $('confirm-input').setCustomValidity('');
   if (input) { $('confirm-input-name').textContent = input.label; $('confirm-input').value = input.value; $('confirm-input').maxLength = input.maxLength ?? 16; }
@@ -485,7 +487,11 @@ async function refreshAll() {
 function shareUsage() {
   const pedal = state.pedal;
   if (state.mode !== 'frost' || !pedal) return;
-  loadCatalog().then(catalog => reportUsage({ storage: localStorage, confirm: ask, pedalAsk: p => pedal.ask(p), catalog, records: state.presets?.records, store: state.store, site: VERSION })).catch(() => {});
+  loadCatalog().then(async catalog => {
+    if (live.attached && hasEqSuite(catalog) && !$('confirm').open) await showEqNews(localStorage, ask);   // first: both use the same dialog
+    if (state.pedal !== pedal) return;
+    await reportUsage({ storage: localStorage, confirm: ask, pedalAsk: p => pedal.ask(p), catalog, records: state.presets?.records, store: state.store, site: VERSION });
+  }).catch(() => {});
 }
 /** The setlist editor reads the pedal's storage: never in the demo (it only learns the preset names). */
 const attachSetlists = files => setlists.attach(state.mode === 'demo' ? null : state.store, state.presets, files);

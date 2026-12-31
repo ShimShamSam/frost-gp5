@@ -748,6 +748,9 @@ warns that Valeton's firmware erases the NAM files stored in the pedal.
 
 <p align="center"><img src="../assets/docs/website-firmware.webp" alt="Firmware page explaining that stock-firmware users can install directly without connecting the editor first" width="760"><br><sub>Install from stock firmware here; this local source copy has no bundled firmware, so it shows the file-based installation path</sub></p>
 
+The first time you connect a pedal with the new equalizers, a popup explains the
+new knob order of EQ-3, EQ-9 and BASSEQ. It appears once in each browser.
+
 Follow the [Installation Guide](Installation%20Guide.MD) for backups,
 installation, verification and recovery. Keep power/USB connected until the
 operation finishes; the progress log reports section writes and restart.
